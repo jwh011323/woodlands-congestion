@@ -11,3 +11,7 @@ __pycache__/
 # Secrets / OS
 .env
 .DS_Store
+
+# Model weights
+*.pt
+models/

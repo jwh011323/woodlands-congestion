@@ -1,0 +1,149 @@
+{
+ "_note": "Pixel polygons on 1920x1080 images. A vehicle is counted in a zone when the centre of its box lies inside. dir: to_my = towards Malaysia (Johor), to_sg = into Singapore. 2701 covers only the open Causeway section (x >= 900). Its divider was set from night frames: queues of red taillights (leaving Singapore) sit in the water-side lanes, white headlights (entering Singapore) in the rail-side lanes and the fenced motorcycle lane.",
+ "2701": [
+  {
+   "name": "causeway_to_my",
+   "dir": "to_my",
+   "poly": [
+    [
+     900,
+     752
+    ],
+    [
+     1920,
+     266
+    ],
+    [
+     1920,
+     344
+    ],
+    [
+     900,
+     830
+    ]
+   ]
+  },
+  {
+   "name": "causeway_to_sg",
+   "dir": "to_sg",
+   "poly": [
+    [
+     900,
+     830
+    ],
+    [
+     1920,
+     344
+    ],
+    [
+     1920,
+     499
+    ],
+    [
+     900,
+     985
+    ]
+   ]
+  }
+ ],
+ "2702": [
+  {
+   "name": "bke_to_sg",
+   "dir": "to_sg",
+   "poly": [
+    [
+     330,
+     1080
+    ],
+    [
+     520,
+     1080
+    ],
+    [
+     490,
+     300
+    ],
+    [
+     420,
+     180
+    ],
+    [
+     350,
+     180
+    ],
+    [
+     330,
+     300
+    ]
+   ]
+  },
+  {
+   "name": "city_to_sg",
+   "dir": "to_sg",
+   "poly": [
+    [
+     720,
+     1080
+    ],
+    [
+     1020,
+     1080
+    ],
+    [
+     880,
+     780
+    ],
+    [
+     790,
+     590
+    ],
+    [
+     620,
+     575
+    ],
+    [
+     605,
+     700
+    ]
+   ]
+  },
+  {
+   "name": "causeway_road_to_my",
+   "dir": "to_my",
+   "poly": [
+    [
+     1150,
+     1080
+    ],
+    [
+     1460,
+     1080
+    ],
+    [
+     1260,
+     800
+    ],
+    [
+     1150,
+     700
+    ],
+    [
+     1080,
+     640
+    ],
+    [
+     960,
+     640
+    ],
+    [
+     1000,
+     700
+    ],
+    [
+     1080,
+     800
+    ]
+   ]
+  }
+ ]
+}
