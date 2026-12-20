@@ -1,0 +1,13 @@
+# Data (images are large; keep them out of git)
+data/*
+!data/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets / OS
+.env
+.DS_Store
