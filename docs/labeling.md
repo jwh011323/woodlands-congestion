@@ -107,6 +107,40 @@ last 5 dates of the train split become the validation set; the test split
 stays separate. `--include-drafts` also converts unsubmitted images, for a
 quick check only.
 
+## 6. Fine-tune and evaluate
+
+```bash
+python src/labels_to_yolo.py --val-days 3      # few labelled dates: keep val small
+python src/make_tiles.py                       # 640x640 tiles per split -> data/yolo_tiles/
+python src/train.py --model models/yolo26s.pt --epochs 40 --name round1_s
+python src/evaluate.py --model runs/round1_s/weights/best.pt --split val --conf 0.25
+python src/evaluate.py --model runs/round1_s/weights/best.pt              # test, once per round
+```
+
+Training runs on the same tiles and zoom as detection (640 px tiles at
+imgsz 1280). Pick the confidence threshold on val; run test once per round.
+On a 16 GB M2 one epoch takes about 2.5 minutes, longer once memory swaps.
+
+Then refresh the pre-filled boxes of the images not labelled yet with the new
+model (see "Refreshing the pre-filled boxes"):
+
+```bash
+cp runs/round1_s/weights/best.pt models/round1_s.pt
+python src/prelabel.py --model models/round1_s.pt --conf 0.2
+```
+
+### Results
+
+Test split: 40 images (2025-12-01 to 07), 2,016 boxes. The boxes were
+pre-filled by a model, then checked and corrected by hand. Tiled
+detection, conf 0.25, a match needs IoU 0.5 and the right class.
+
+| model | train images | recall | precision | motorcycle | night | count error per image |
+|---|---|---|---|---|---|---|
+| yolo26s, COCO only | 0 | 0.32 | 0.83 | 0.00 | 0.14 | 31.0 (61%) |
+| yolo26m, COCO only | 0 | 0.39 | 0.86 | 0.00 | 0.18 | 27.4 (54%) |
+| yolo26s, round 1 | 15 + 5 val | 0.71 | 0.73 | 0.49 | 0.59 | 6.7 (13%) |
+
 ## Note for detection
 
 The fine-tuned model learns on masked images, so detection must apply the
