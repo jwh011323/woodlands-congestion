@@ -9,8 +9,12 @@ are marked unusable so they don't count as fresh observations.
 For each (query_time, camera_id) only the last row is kept, since a rerun of
 download_images.py appends a new row when it retries a failed snapshot.
 
-Output columns: query_time, camera_id, image_time, lag_min, file, usable
-(True when status is ok, the image file exists and lag_min <= --max-lag).
+Some periods serve low-resolution 352x288 images instead of 1920x1080. The
+direction zones are drawn in 1920x1080 pixels, so those are unusable too.
+
+Output columns: query_time, camera_id, image_time, lag_min, width, height,
+file, status, usable (True when status is ok, the image file exists, the
+size is 1920x1080 and lag_min <= --max-lag).
 
 Usage:
     python src/clean_metadata.py
@@ -34,9 +38,11 @@ def clean(meta_path: Path, max_lag: float) -> pd.DataFrame:
     df["lag_min"] = ((query - image).dt.total_seconds() / 60).round(1)
 
     exists = df["file"].map(lambda f: bool(f) and Path(f).exists())
-    df["usable"] = (df["status"] == "ok") & exists & (df["lag_min"] <= max_lag)
+    full_size = (df["width"] == "1920") & (df["height"] == "1080")
+    df["usable"] = (df["status"] == "ok") & exists & full_size & (df["lag_min"] <= max_lag)
 
-    cols = ["query_time", "camera_id", "image_time", "lag_min", "file", "status", "usable"]
+    cols = ["query_time", "camera_id", "image_time", "lag_min", "width", "height", "file", "status",
+            "usable"]
     return df[cols].sort_values(["camera_id", "query_time"]).reset_index(drop=True)
 
 

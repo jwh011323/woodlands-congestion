@@ -1,0 +1,9 @@
+<View>
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="false"/>
+  <RectangleLabels name="label" toName="image" strokeWidth="2">
+    <Label value="car" background="#FFFFFF" hotkey="1"/>
+    <Label value="bus" background="#FF00FF" hotkey="2"/>
+    <Label value="truck" background="#00FF00" hotkey="3"/>
+    <Label value="motorcycle" background="#00FFFF" hotkey="4"/>
+  </RectangleLabels>
+</View>
