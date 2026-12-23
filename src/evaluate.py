@@ -79,7 +79,7 @@ def main():
         sys.exit(f"No images in {Path(args.data) / 'images' / args.split}")
 
     t = Counter()
-    count_err, count_true = 0, 0
+    count_err, count_true, count_bias = 0, 0, 0
     for img_path in images:
         img = cv2.imread(str(img_path))
         h, w = img.shape[:2]
@@ -92,11 +92,14 @@ def main():
             t[f"gt{k}"] += int((gt_c == k).sum())
             t[f"pr{k}"] += int((pr_c == k).sum())
             t[f"tp{k}"] += int(gt_hit[gt_c == k].sum())
-        any_hit, _ = match(gt_b, gt_c, pr_b, pr_s, pr_c, args.iou, same_class=False)
+        any_hit, any_pr_hit = match(gt_b, gt_c, pr_b, pr_s, pr_c, args.iou, same_class=False)
+        t["hit_any"] += int(any_hit.sum())
+        t["pr_any_hit"] += int(any_pr_hit.sum())
         period = "night" if is_night(img_path.stem) else "day"
         t[f"gt_{period}"] += len(gt_b)
         t[f"hit_{period}"] += int(any_hit.sum())
         count_err += abs(len(pr_b) - len(gt_b))
+        count_bias += len(pr_b) - len(gt_b)
         count_true += len(gt_b)
 
     print(f"{args.model}  conf {args.conf}  split {args.split}  {len(images)} images\n")
@@ -107,11 +110,13 @@ def main():
         tp, gt, pr = tp + f, gt + g, pr + d
         print(f"{name:12}{g:9}{f:7}{f / max(g, 1):8.2f}{f / max(d, 1):11.2f}")
     print(f"{'all':12}{gt:9}{tp:7}{tp / max(gt, 1):8.2f}{tp / max(pr, 1):11.2f}\n")
+    print(f"ignoring class: recall {t['hit_any'] / max(gt, 1):.2f}, precision {t['pr_any_hit'] / max(pr, 1):.2f}")
     for period in ("day", "night"):
         g = t[f"gt_{period}"]
         print(f"recall ignoring class, {period:5}: {t[f'hit_{period}'] / max(g, 1):.2f}  ({g} labelled)")
     print(f"count error per image: {count_err / len(images):.1f} vehicles "
-          f"({count_err / max(count_true, 1):.0%} of the labelled count)")
+          f"({count_err / max(count_true, 1):.0%} of the labelled count), "
+          f"mean found minus labelled {count_bias / len(images):+.1f}")
 
 
 if __name__ == "__main__":

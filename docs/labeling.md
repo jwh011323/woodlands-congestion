@@ -140,8 +140,24 @@ detection, conf 0.25, a match needs IoU 0.5 and the right class.
 | yolo26s, COCO only | 0 | 0.32 | 0.83 | 0.00 | 0.14 | 31.0 (61%) |
 | yolo26m, COCO only | 0 | 0.39 | 0.86 | 0.00 | 0.18 | 27.4 (54%) |
 | yolo26s, round 1 | 15 + 5 val | 0.71 | 0.73 | 0.49 | 0.59 | 6.7 (13%) |
+| yolo26s, round 2 | 34 + 6 val | 0.78 | 0.71 | 0.65 | 0.75 | 6.7 (13%) |
+
+Round 2 finds more vehicles but counts 5.5 too many per image on average
+(round 1: 1.9 too few). Two causes seen on the test images: long trucks
+split into two boxes, and night motorcycles that the test labels box tightly
+around the headlight while the model boxes the whole bike (IoU under 0.5,
+so they count as both a miss and a false box). At IoU 0.3, round 2 recall is
+0.84 (night 0.84, day 0.89).
+
+The table keeps conf 0.25 for both rounds so they compare like for like. For
+round 2 the 6 val images favoured conf 0.2, where the test count error is 8.6
+(17%). Round 2 was therefore scored on test at both thresholds.
 
 ## Note for detection
 
-The fine-tuned model learns on masked images, so detection must apply the
-same mask (`apply_mask` in `src/make_label_set.py`).
+The fine-tuned model learns on masked images, so `src/detect.py` applies the
+same mask (`apply_mask`) before detecting:
+
+```bash
+python src/detect.py --model models/round2_s.pt --out data/interim/detections_round2_s.csv
+```

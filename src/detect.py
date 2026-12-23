@@ -6,30 +6,58 @@ overlapping 640x640 tiles, each tile is run at imgsz 1280 (about 2x zoom),
 and the boxes are merged back with class-agnostic NMS. This roughly
 doubles the cars found compared with running on the whole image.
 
-Known limit: the pretrained COCO model finds almost none of the motorcycles,
-which appear as tiny headlights and riders from this height.
+Pixels outside the direction zones in config/zones.json (grown by --margin)
+are greyed out first, exactly as in the labelled images the model was
+fine-tuned and tested on (see make_label_set.py).
+
+Boxes are saved down to --conf 0.2. Raising the threshold later (e.g. to the
+0.25 used for the test results) gives the same boxes as running at 0.25,
+since a lower-scored box never removes a higher-scored one in NMS, so the
+counting step must apply the chosen threshold.
 
 Input:  data/interim/snapshots.csv (from clean_metadata.py)
 Output: data/interim/detections.csv, one row per box:
-        query_time, camera_id, cls, conf, x1, y1, x2, y2
-Rerunning skips snapshots already in the output.
+          query_time, camera_id, cls, conf, x1, y1, x2, y2
+        detections.empty.csv  snapshots with no boxes
+        detections.done.csv   every finished snapshot, written after its boxes
+Rerunning skips finished snapshots and drops boxes of any snapshot that was
+cut off mid-write.
 
 Usage:
-    python src/detect.py
+    python src/detect.py --model models/round2_s.pt --out data/interim/detections_round2_s.csv
     python src/detect.py --start 2025-12-01 --end 2025-12-08 --model models/yolo26s.pt
 """
 
 import argparse
 import csv
+import json
+import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 import pandas as pd
 import torch
 import torchvision
 from ultralytics import YOLO
 
 VEHICLES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
+
+
+def zone_mask(zones: list, shape, margin: int) -> np.ndarray:
+    mask = np.zeros(shape[:2], dtype=np.uint8)
+    for z in zones:
+        cv2.fillPoly(mask, [np.array(z["poly"], dtype=np.int32)], 255)
+    if margin > 0:
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * margin + 1, 2 * margin + 1))
+        mask = cv2.dilate(mask, k)
+    return mask
+
+
+def apply_mask(img: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    out = img.copy()
+    out[mask == 0] = 114  # the grey YOLO pads with
+    return out
 
 
 def tile_origins(size: int, tile: int, overlap: float) -> list[int]:
@@ -64,13 +92,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--snapshots", default="data/interim/snapshots.csv")
     p.add_argument("--out", default="data/interim/detections.csv")
-    p.add_argument("--model", default="models/yolo26s.pt")
+    p.add_argument("--model", default="models/round2_s.pt")
+    p.add_argument("--zones", default="config/zones.json")
+    p.add_argument("--margin", type=int, default=25, help="Pixels to grow the zones by (same as make_label_set.py)")
+    p.add_argument("--conf", type=float, default=0.2, help="Lowest confidence saved")
     p.add_argument("--start", help="Only query times >= this (YYYY-MM-DD)")
     p.add_argument("--end", help="Only query times < this (YYYY-MM-DD)")
     p.add_argument("--cameras", nargs="+", default=["2701", "2702"])
     p.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     args = p.parse_args()
 
+    zones = {k: v for k, v in json.loads(Path(args.zones).read_text()).items() if not k.startswith("_")}
     snaps = pd.read_csv(args.snapshots, dtype={"camera_id": str})
     snaps = snaps[snaps["usable"] & snaps["camera_id"].isin(args.cameras)]
     if args.start:
@@ -79,43 +111,61 @@ def main():
         snaps = snaps[snaps["query_time"] < args.end]
 
     out = Path(args.out)
-    done = set()
-    if out.exists():
-        prev = pd.read_csv(out, dtype={"camera_id": str}, usecols=["query_time", "camera_id"])
-        done = set(zip(prev["query_time"], prev["camera_id"]))
-    # Snapshots with no vehicles leave no rows, so track them in a side file.
     empty_path = out.with_suffix(".empty.csv")
-    if empty_path.exists():
-        e = pd.read_csv(empty_path, dtype={"camera_id": str})
-        done |= set(zip(e["query_time"], e["camera_id"]))
+    done_path = out.with_suffix(".done.csv")
+    done = set()
+    if done_path.exists():
+        d = pd.read_csv(done_path, dtype={"camera_id": str})
+        done = set(zip(d["query_time"], d["camera_id"]))
+    elif out.exists():
+        p.error(f"{out} exists without {done_path.name}, so finished snapshots are unknown. "
+                "Use another --out or move the file away.")
+    if out.exists():
+        prev = pd.read_csv(out, dtype={"camera_id": str})
+        keep = [k in done for k in zip(prev["query_time"], prev["camera_id"])]
+        if not all(keep):
+            print(f"Dropping {len(keep) - sum(keep)} boxes of snapshots cut off mid-write")
+            prev[keep].to_csv(out, index=False)
     todo = [r for r in snaps.itertuples() if (r.query_time, r.camera_id) not in done]
-    print(f"{len(todo)} snapshots to detect ({len(snaps) - len(todo)} already done) on {args.device}")
+    print(f"{len(todo)} snapshots to detect ({len(snaps) - len(todo)} already done) "
+          f"with {args.model} on {args.device}")
 
     model = YOLO(args.model)
     out.parent.mkdir(parents=True, exist_ok=True)
-    new_out, new_empty = not out.exists(), not empty_path.exists()
-    with out.open("a", newline="") as f, empty_path.open("a", newline="") as fe:
-        w = csv.writer(f)
-        we = csv.writer(fe)
-        if new_out:
+    new = {pth: not pth.exists() for pth in (out, empty_path, done_path)}
+    masks = {}
+    t0 = time.time()
+    with out.open("a", newline="") as f, empty_path.open("a", newline="") as fe, \
+            done_path.open("a", newline="") as fd:
+        w, we, wd = csv.writer(f), csv.writer(fe), csv.writer(fd)
+        if new[out]:
             w.writerow(["query_time", "camera_id", "cls", "conf", "x1", "y1", "x2", "y2"])
-        if new_empty:
+        if new[empty_path]:
             we.writerow(["query_time", "camera_id"])
+        if new[done_path]:
+            wd.writerow(["query_time", "camera_id", "n_boxes"])
         for i, r in enumerate(todo, 1):
             img = cv2.imread(r.file)
             if img is None:
                 print(f"  cannot read {r.file}")
                 continue
-            b, s, c = detect_tiled(model, img, args.device)
+            key = (r.camera_id, img.shape[:2])
+            if key not in masks:
+                masks[key] = zone_mask(zones[r.camera_id], img.shape, args.margin)
+            b, s, c = detect_tiled(model, apply_mask(img, masks[key]), args.device, conf=args.conf)
+            w.writerows([r.query_time, r.camera_id, VEHICLES[int(cls)], round(conf, 3),
+                         round(x1), round(y1), round(x2), round(y2)]
+                        for (x1, y1, x2, y2), conf, cls in zip(b.tolist(), s.tolist(), c.tolist()))
             if len(b) == 0:
                 we.writerow([r.query_time, r.camera_id])
-            for (x1, y1, x2, y2), conf, cls in zip(b.tolist(), s.tolist(), c.tolist()):
-                w.writerow([r.query_time, r.camera_id, VEHICLES[int(cls)], round(conf, 3),
-                            round(x1), round(y1), round(x2), round(y2)])
-            if i % 50 == 0:
-                f.flush()
-                fe.flush()
-                print(f"  {i}/{len(todo)}")
+            # A snapshot counts as done only once its boxes are on disk.
+            f.flush()
+            fe.flush()
+            wd.writerow([r.query_time, r.camera_id, len(b)])
+            fd.flush()
+            if i % 100 == 0:
+                rate = (time.time() - t0) / i
+                print(f"  {i}/{len(todo)}  {rate:.2f} s/image  ~{rate * (len(todo) - i) / 3600:.1f} h left")
     print("Done ->", out)
 
 

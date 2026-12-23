@@ -30,31 +30,14 @@ import sys
 from pathlib import Path
 
 import cv2
-import numpy as np
 import pandas as pd
 import torch
 from ultralytics import YOLO
 
 sys.path.insert(0, str(Path(__file__).parent))
-from detect import VEHICLES, detect_tiled  # noqa: E402
+from detect import VEHICLES, apply_mask, detect_tiled, zone_mask  # noqa: E402
 
 LABELS = ["car", "bus", "truck", "motorcycle"]
-
-
-def zone_mask(zones: list, shape, margin: int) -> np.ndarray:
-    mask = np.zeros(shape[:2], dtype=np.uint8)
-    for z in zones:
-        cv2.fillPoly(mask, [np.array(z["poly"], dtype=np.int32)], 255)
-    if margin > 0:
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * margin + 1, 2 * margin + 1))
-        mask = cv2.dilate(mask, k)
-    return mask
-
-
-def apply_mask(img: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    out = img.copy()
-    out[mask == 0] = 114  # the grey YOLO pads with
-    return out
 
 
 def sample(snaps: pd.DataFrame, dates: tuple[str, str], per_camera: int, seed: int) -> pd.DataFrame:
