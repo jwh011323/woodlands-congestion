@@ -156,8 +156,20 @@ round 2 the 6 val images favoured conf 0.2, where the test count error is 8.6
 ## Note for detection
 
 The fine-tuned model learns on masked images, so `src/detect.py` applies the
-same mask (`apply_mask`) before detecting:
+same kind of mask before detecting. The zones follow the camera, which slowly
+turned over the two years; `src/camera_drift.py` measures this per week:
 
 ```bash
-python src/detect.py --model models/round2_s.pt --out data/interim/detections_round2_s.csv
+python src/camera_drift.py                     # writes config/camera_offsets.csv
+python src/detect.py --model models/round2_s.pt --out data/interim/detections_round2_aligned.csv
 ```
+
+Known limits:
+
+- When motorcycles pack the 2702 flyover at night, most are missed (18 boxes on
+  2025-12-03 20:30 for well over 100 motorcycles). Counts for
+  `flyover_to_my` are not usable in those conditions.
+- The test images cover neither the flyover nor the lanes later added at the
+  edges of the 2702 roads, and all come from one week.
+- On the test images the total count is 14% too high by day and 2% too high at
+  night, so night looks slightly quieter than it is.

@@ -1,48 +1,24 @@
 {
- "_note": "Pixel polygons on 1920x1080 images. A vehicle is counted in a zone when the centre of its box lies inside. dir: to_my = towards Malaysia (Johor), to_sg = into Singapore. 2701 covers only the open Causeway section (x >= 900). Its divider was set from night frames: queues of red taillights (leaving Singapore) sit in the water-side lanes, white headlights (entering Singapore) in the rail-side lanes and the fenced motorcycle lane.",
+ "_note": "Pixel polygons on 1920x1080 images from the week of 2025-12-01; src/zones.py moves them to where the camera pointed at other times. A vehicle is counted in a zone when the bottom centre of its box (roughly where the wheels are) lies inside; box centres would put tall trucks one carriageway too far up. dir: to_my = towards Malaysia (Johor), to_sg = into Singapore. 2701 covers only the open Causeway section (x 900 to 1900, a stretch visible in every week). Its divider follows the double white line and the gap between the two carriageways in the bottom positions of detected boxes; which side is which was set from night frames: queues of red taillights (leaving Singapore) sit in the water-side lanes, white headlights (entering Singapore) in the rail-side lanes and the fenced motorcycle lane. 2702 directions were checked the same way: taillights on the BKE and city roads, headlights on the Causeway road and the flyover.",
  "2701": [
   {
    "name": "causeway_to_my",
    "dir": "to_my",
    "poly": [
-    [
-     900,
-     752
-    ],
-    [
-     1920,
-     266
-    ],
-    [
-     1920,
-     344
-    ],
-    [
-     900,
-     830
-    ]
+    [900, 752],
+    [1900, 275],
+    [1900, 343],
+    [900, 887]
    ]
   },
   {
    "name": "causeway_to_sg",
    "dir": "to_sg",
    "poly": [
-    [
-     900,
-     830
-    ],
-    [
-     1920,
-     344
-    ],
-    [
-     1920,
-     499
-    ],
-    [
-     900,
-     985
-    ]
+    [900, 887],
+    [1900, 343],
+    [1900, 508],
+    [900, 985]
    ]
   }
  ],
@@ -51,98 +27,57 @@
    "name": "bke_to_sg",
    "dir": "to_sg",
    "poly": [
-    [
-     330,
-     1080
-    ],
-    [
-     520,
-     1080
-    ],
-    [
-     490,
-     300
-    ],
-    [
-     420,
-     180
-    ],
-    [
-     350,
-     180
-    ],
-    [
-     330,
-     300
-    ]
+    [330, 1080],
+    [520, 1080],
+    [490, 300],
+    [420, 180],
+    [350, 180],
+    [330, 300]
    ]
   },
   {
    "name": "city_to_sg",
    "dir": "to_sg",
    "poly": [
-    [
-     720,
-     1080
-    ],
-    [
-     1020,
-     1080
-    ],
-    [
-     880,
-     780
-    ],
-    [
-     790,
-     590
-    ],
-    [
-     620,
-     575
-    ],
-    [
-     605,
-     700
-    ]
+    [720, 1080],
+    [1085, 1080],
+    [960, 830],
+    [830, 655],
+    [790, 590],
+    [620, 575],
+    [605, 700]
    ]
   },
   {
    "name": "causeway_road_to_my",
    "dir": "to_my",
    "poly": [
-    [
-     1150,
-     1080
-    ],
-    [
-     1460,
-     1080
-    ],
-    [
-     1260,
-     800
-    ],
-    [
-     1150,
-     700
-    ],
-    [
-     1080,
-     640
-    ],
-    [
-     960,
-     640
-    ],
-    [
-     1000,
-     700
-    ],
-    [
-     1080,
-     800
-    ]
+    [1175, 1080],
+    [1480, 1080],
+    [1260, 800],
+    [1080, 655],
+    [930, 610],
+    [870, 625],
+    [1030, 740],
+    [1170, 930]
+   ]
+  },
+  {
+   "name": "flyover_to_my",
+   "dir": "to_my",
+   "poly": [
+    [1050, 395],
+    [1250, 450],
+    [1420, 570],
+    [1600, 740],
+    [1800, 920],
+    [1840, 960],
+    [1635, 960],
+    [1530, 830],
+    [1400, 705],
+    [1290, 600],
+    [1190, 510],
+    [1050, 440]
    ]
   }
  ]

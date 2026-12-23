@@ -6,9 +6,9 @@ overlapping 640x640 tiles, each tile is run at imgsz 1280 (about 2x zoom),
 and the boxes are merged back with class-agnostic NMS. This roughly
 doubles the cars found compared with running on the whole image.
 
-Pixels outside the direction zones in config/zones.json (grown by --margin)
-are greyed out first, exactly as in the labelled images the model was
-fine-tuned and tested on (see make_label_set.py).
+Pixels outside the direction zones (grown by --margin) are greyed out first,
+as in the labelled images the model was fine-tuned and tested on. The zones
+follow the slow movement of the cameras (see zones.py).
 
 Boxes are saved down to --conf 0.2. Raising the threshold later (e.g. to the
 0.25 used for the test results) gives the same boxes as running at 0.25,
@@ -24,40 +24,26 @@ Rerunning skips finished snapshots and drops boxes of any snapshot that was
 cut off mid-write.
 
 Usage:
-    python src/detect.py --model models/round2_s.pt --out data/interim/detections_round2_s.csv
+    python src/detect.py --model models/round2_s.pt --out data/interim/detections_round2_aligned.csv
     python src/detect.py --start 2025-12-01 --end 2025-12-08 --model models/yolo26s.pt
 """
 
 import argparse
 import csv
-import json
+import sys
 import time
 from pathlib import Path
 
 import cv2
-import numpy as np
 import pandas as pd
 import torch
 import torchvision
 from ultralytics import YOLO
 
+sys.path.insert(0, str(Path(__file__).parent))
+from zones import Zones, apply_mask  # noqa: E402
+
 VEHICLES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
-
-
-def zone_mask(zones: list, shape, margin: int) -> np.ndarray:
-    mask = np.zeros(shape[:2], dtype=np.uint8)
-    for z in zones:
-        cv2.fillPoly(mask, [np.array(z["poly"], dtype=np.int32)], 255)
-    if margin > 0:
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * margin + 1, 2 * margin + 1))
-        mask = cv2.dilate(mask, k)
-    return mask
-
-
-def apply_mask(img: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    out = img.copy()
-    out[mask == 0] = 114  # the grey YOLO pads with
-    return out
 
 
 def tile_origins(size: int, tile: int, overlap: float) -> list[int]:
@@ -71,6 +57,8 @@ def tile_origins(size: int, tile: int, overlap: float) -> list[int]:
 def detect_tiled(model, img, device, tile=640, overlap=0.25, imgsz=1280, conf=0.2, iou=0.5):
     h, w = img.shape[:2]
     origins = [(x, y) for y in tile_origins(h, tile, overlap) for x in tile_origins(w, tile, overlap)]
+    # A fully greyed-out tile cannot hold a vehicle.
+    origins = [(x, y) for x, y in origins if (img[y:y + tile, x:x + tile] != 114).any()]
     crops = [img[y:y + tile, x:x + tile] for x, y in origins]
     results = model.predict(crops, imgsz=imgsz, conf=conf, classes=list(VEHICLES),
                             device=device, verbose=False)
@@ -94,6 +82,7 @@ def main():
     p.add_argument("--out", default="data/interim/detections.csv")
     p.add_argument("--model", default="models/round2_s.pt")
     p.add_argument("--zones", default="config/zones.json")
+    p.add_argument("--offsets", default="config/camera_offsets.csv")
     p.add_argument("--margin", type=int, default=25, help="Pixels to grow the zones by (same as make_label_set.py)")
     p.add_argument("--conf", type=float, default=0.2, help="Lowest confidence saved")
     p.add_argument("--start", help="Only query times >= this (YYYY-MM-DD)")
@@ -102,7 +91,7 @@ def main():
     p.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     args = p.parse_args()
 
-    zones = {k: v for k, v in json.loads(Path(args.zones).read_text()).items() if not k.startswith("_")}
+    zones = Zones(args.zones, args.offsets)
     snaps = pd.read_csv(args.snapshots, dtype={"camera_id": str})
     snaps = snaps[snaps["usable"] & snaps["camera_id"].isin(args.cameras)]
     if args.start:
@@ -133,7 +122,6 @@ def main():
     model = YOLO(args.model)
     out.parent.mkdir(parents=True, exist_ok=True)
     new = {pth: not pth.exists() for pth in (out, empty_path, done_path)}
-    masks = {}
     t0 = time.time()
     with out.open("a", newline="") as f, empty_path.open("a", newline="") as fe, \
             done_path.open("a", newline="") as fd:
@@ -149,10 +137,8 @@ def main():
             if img is None:
                 print(f"  cannot read {r.file}")
                 continue
-            key = (r.camera_id, img.shape[:2])
-            if key not in masks:
-                masks[key] = zone_mask(zones[r.camera_id], img.shape, args.margin)
-            b, s, c = detect_tiled(model, apply_mask(img, masks[key]), args.device, conf=args.conf)
+            masked = apply_mask(img, zones.mask(r.camera_id, r.query_time, img.shape, args.margin))
+            b, s, c = detect_tiled(model, masked, args.device, conf=args.conf)
             w.writerows([r.query_time, r.camera_id, VEHICLES[int(cls)], round(conf, 3),
                          round(x1), round(y1), round(x2), round(y2)]
                         for (x1, y1, x2, y2), conf, cls in zip(b.tolist(), s.tolist(), c.tolist()))

@@ -35,7 +35,8 @@ import torch
 from ultralytics import YOLO
 
 sys.path.insert(0, str(Path(__file__).parent))
-from detect import VEHICLES, apply_mask, detect_tiled, zone_mask  # noqa: E402
+from detect import VEHICLES, detect_tiled  # noqa: E402
+from zones import Zones, apply_mask  # noqa: E402
 
 LABELS = ["car", "bus", "truck", "motorcycle"]
 
@@ -69,6 +70,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--snapshots", default="data/interim/snapshots.csv")
     p.add_argument("--zones", default="config/zones.json")
+    p.add_argument("--offsets", default="config/camera_offsets.csv")
     p.add_argument("--model", default="models/yolo26m.pt")
     p.add_argument("--out", default="data/labeling")
     p.add_argument("--train-dates", nargs=2, default=["2025-01-01", "2025-01-28"])
@@ -83,9 +85,9 @@ def main():
     p.add_argument("--seed", type=int, default=7)
     args = p.parse_args()
 
-    zones = {k: v for k, v in json.loads(Path(args.zones).read_text()).items() if not k.startswith("_")}
+    zones = Zones(args.zones, args.offsets)
     snaps = pd.read_csv(args.snapshots, dtype={"camera_id": str})
-    snaps = snaps[snaps["usable"] & snaps["camera_id"].isin(zones)]
+    snaps = snaps[snaps["usable"] & snaps["camera_id"].isin(zones.zones)]
 
     chosen = pd.concat([
         sample(snaps, tuple(args.train_dates), args.train_per_camera, args.seed).assign(split="train"),
@@ -95,15 +97,13 @@ def main():
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     model = YOLO(args.model)
     out = Path(args.out)
-    masks, tasks, rows = {}, [], []
+    tasks, rows = [], []
     for r in chosen.itertuples():
         img = cv2.imread(r.file)
         if img is None:
             print(f"  cannot read {r.file}")
             continue
-        if r.camera_id not in masks:
-            masks[r.camera_id] = zone_mask(zones[r.camera_id], img.shape, args.margin)
-        masked = apply_mask(img, masks[r.camera_id])
+        masked = apply_mask(img, zones.mask(r.camera_id, r.query_time, img.shape, args.margin))
 
         stamp = pd.Timestamp(r.query_time).strftime("%Y%m%d_%H%M")
         rel = Path(r.split) / f"{r.camera_id}_{stamp}.jpg"
