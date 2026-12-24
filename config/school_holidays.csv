@@ -1,0 +1,18 @@
+country,start,end,name,source
+SG,2025-01-01,2025-01-01,Year-end,https://www.moe.gov.sg/news/press-releases/20240812-school-terms-and-holidays-for-2025
+SG,2025-03-15,2025-03-23,March,https://www.moe.gov.sg/news/press-releases/20240812-school-terms-and-holidays-for-2025
+SG,2025-05-31,2025-06-29,June,https://www.moe.gov.sg/news/press-releases/20240812-school-terms-and-holidays-for-2025
+SG,2025-09-06,2025-09-14,September,https://www.moe.gov.sg/news/press-releases/20240812-school-terms-and-holidays-for-2025
+SG,2025-11-22,2025-12-31,Year-end,https://www.moe.gov.sg/news/press-releases/20240812-school-terms-and-holidays-for-2025
+SG,2026-03-14,2026-03-22,March,https://www.moe.gov.sg/news/press-releases/20250730-school-terms-and-holidays-for-2026
+SG,2026-05-30,2026-06-28,June,https://www.moe.gov.sg/news/press-releases/20250730-school-terms-and-holidays-for-2026
+SG,2026-09-05,2026-09-13,September,https://www.moe.gov.sg/news/press-releases/20250730-school-terms-and-holidays-for-2026
+SG,2026-11-21,2026-12-31,Year-end,https://www.moe.gov.sg/news/press-releases/20250730-school-terms-and-holidays-for-2026
+MY,2025-01-18,2025-02-16,Year-end 2024/25,https://ecentral.my/cuti-sekolah-2024/
+MY,2025-05-29,2025-06-09,Mid-year,https://ecentral.my/takwim-sekolah-2025/
+MY,2025-09-13,2025-09-21,September,https://ecentral.my/takwim-sekolah-2025/
+MY,2025-12-20,2026-01-11,Year-end,https://ecentral.my/takwim-sekolah-2025/
+MY,2026-03-21,2026-03-29,March,https://ecentral.my/takwim-sekolah-2025/
+MY,2026-05-23,2026-06-07,Mid-year,https://ecentral.my/takwim-sekolah-2025/
+MY,2026-08-29,2026-09-06,August,https://ecentral.my/takwim-sekolah-2025/
+MY,2026-12-05,2026-12-31,Year-end,https://ecentral.my/takwim-sekolah-2025/

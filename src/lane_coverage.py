@@ -1,21 +1,28 @@
 """
-Measure how full the two lanes are in which motorcycles queue.
+Measure how full three lanes are in which vehicles cannot be counted well.
 
 The detector cannot count motorcycles packed handlebar to handlebar: it finds
 0 to 2 in photos showing more than a hundred. This happens in the two lanes
 where they queue for the checkpoint:
 
-  flyover_to_my   the 2702 flyover towards Malaysia
-  causeway_to_sg  the fenced lane beside the railway on 2701, into Singapore
+  flyover_motorcycles_to_my  the 2702 flyover towards Malaysia
+  causeway_fenced_to_sg      beside the railway on 2701, into Singapore
+
+On the flyover, headlights beside packed motorcycles also hide the queue in the
+car lane next to them:
+
+  flyover_to_my              the car lane of the flyover
 
 For these, this script measures the share of the lane that is covered, without
-telling vehicles apart. The other lanes of the same zones are not measured
-here; use n_car, n_bus and n_truck in counts.csv.
+telling vehicles apart. Do not use the counts of the two flyover lanes instead.
+Beside the railway, cars also queue; they are counted well, but cover less of
+the lane than packed motorcycles, so congestion_index.py uses both there.
 
 The lane is straightened into a strip and cut into cells. Empty asphalt is
 smooth, vehicles are full of edges, so a cell counts as covered when its edge
 strength is well above that of the same cell when empty. "Empty" is the lower
-quartile over the surrounding five weeks, separately for daylight and dark.
+quartile over the surrounding five weeks (the lowest 5 % for the car lane, which
+is seldom empty), separately for daylight and dark.
 Edge strength is first divided by the visibility of the photo, since haze
 weakens all edges. Cells with road paint, a pole or a fence always have edges
 and are left out.
@@ -30,7 +37,7 @@ Output: data/processed/lane_coverage.csv
         query_time, camera_id, zone, coverage (0 = empty, 1 = full)
 
 Usage:
-    python src/lane_coverage.py    # ~2 min
+    python src/lane_coverage.py    # ~3 min
 """
 
 import argparse
@@ -49,7 +56,7 @@ from zones import Zones  # noqa: E402
 # reference week of config/zones.json. The strip gets one row per pixel of the
 # axis `along` from start to stop, and `width` columns from side_a to side_b.
 LANES = {
-    "flyover_to_my": {
+    "flyover_motorcycles_to_my": {
         "camera": "2702", "along": "y", "start": 480, "stop": 960, "width": 60,
         "side_a": [(1195, 480), (1250, 520), (1290, 565), (1340, 610), (1380, 650), (1415, 680), (1470, 750),
                    (1510, 805), (1570, 850), (1620, 885), (1690, 960)],
@@ -57,7 +64,15 @@ LANES = {
                    (1627, 827), (1687, 887), (1752, 960)],
         "cells": (40, 6), "first_col": 2,  # the columns before show the car lane or the fence
     },
-    "causeway_to_sg": {
+    "flyover_to_my": {  # the car lane, only where no fence hides it
+        "camera": "2702", "along": "y", "start": 500, "stop": 690, "width": 24,
+        "side_a": [(1214, 500), (1264, 550), (1310, 600), (1357, 650), (1392, 690)],
+        "side_b": [(1230, 500), (1298, 550), (1341, 600), (1380, 650), (1420, 690)],
+        "cells": (21, 2), "first_col": 0,
+        # Queued cars fill this lane most of the day, so it is rarely empty.
+        "empty_share": 0.05, "paint": 50, "offset": 20,
+    },
+    "causeway_fenced_to_sg": {
         "camera": "2701", "along": "x", "start": 900, "stop": 1890, "width": 24,
         "side_a": [(900, 946), (950, 922), (1000, 898), (1050, 875), (1100, 848), (1150, 824), (1200, 795),
                    (1250, 768), (1300, 740), (1350, 711), (1400, 685), (1450, 654), (1500, 625), (1550, 591),
@@ -104,7 +119,7 @@ def cell_edges(job):
     return cv2.resize(edges, (cols, rows), interpolation=cv2.INTER_AREA)[:, lane["first_col"]:].ravel()
 
 
-def empty_lane(edges, time):
+def empty_lane(edges, time, share=0.25, paint=PAINT):
     hour = (time.dt.hour + time.dt.minute / 60).to_numpy()
     day = (time.dt.normalize() - time.min().normalize()).dt.days.to_numpy()
     # Around sunrise and sunset a photo can look like either, so both empties apply.
@@ -115,8 +130,8 @@ def empty_lane(edges, time):
         for use, sample in [(is_light, (hour >= 8) & (hour < 18)), (is_dark, (hour >= 20) | (hour < 6))]:
             here = use & (day // 7 == week)
             if here.any():
-                empty[here] = np.maximum(empty[here], np.quantile(edges[near & sample], 0.25, axis=0))
-    return empty, np.median(empty[(hour >= 8) & (hour < 18)], axis=0) < PAINT
+                empty[here] = np.maximum(empty[here], np.quantile(edges[near & sample], share, axis=0))
+    return empty, np.median(empty[(hour >= 8) & (hour < 18)], axis=0) < paint
 
 
 def main():
@@ -141,8 +156,9 @@ def main():
             d = df[df["camera_id"] == lane["camera"]].assign(zone=zone)
             edges = np.stack(list(ex.map(cell_edges, zip(d["zone"], d["query_time"], d["file"]), chunksize=100)))
             edges /= d["visibility"].clip(0.5, 1.2).to_numpy(np.float32)[:, None]  # haze weakens every edge
-            empty, plain = empty_lane(edges, pd.to_datetime(d["query_time"]))
-            covered = edges[:, plain] > FACTOR * empty[:, plain] + OFFSET
+            empty, plain = empty_lane(edges, pd.to_datetime(d["query_time"]), lane.get("empty_share", 0.25),
+                                      lane.get("paint", PAINT))
+            covered = edges[:, plain] > FACTOR * empty[:, plain] + lane.get("offset", OFFSET)
             parts.append(d.assign(coverage=covered.mean(axis=1).round(3)))
             print(f"{zone}: {len(d)} photos, {plain.sum()} of {len(plain)} cells used", flush=True)
             if args.save_edges:

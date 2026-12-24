@@ -169,17 +169,17 @@ Known limits:
 - Packed motorcycles are mostly missed, by day and by night: 0 to 2 boxes in
   photos with more than a hundred. This affects the motorcycle lane of the 2702
   flyover (evenings) and the lane beside the railway on the causeway towards
-  Singapore (mornings).
-  Do not use `n_motorcycle` or `n_total` of `flyover_to_my` and
-  `causeway_to_sg` as a measure of congestion at those times.
-- For these two lanes, `src/lane_coverage.py` measures the share of the lane
-  that is covered instead. Compared with coverage estimated by eye before
-  seeing the score, on 24 photos per lane not used for tuning: correlation 0.99
-  (flyover) and 0.97 (causeway), mean error 4 percentage points for both. The
-  estimates were made by an AI assistant, not by a person.
-- Cars also use the causeway lane outside the morning peak, so its coverage is
-  not a measure of motorcycles alone. Dark queues of cars in hazy light can
-  score too low (0.32 instead of about 0.55 in one test photo).
+  Singapore (mornings). At night some of them are boxed as cars.
+  Do not use the counts of `flyover_motorcycles_to_my` and `flyover_to_my` as a
+  measure of congestion, nor `n_motorcycle` of `causeway_fenced_to_sg`.
+- For these three lanes, `src/lane_coverage.py` measures the share of the lane
+  that is covered instead.
+- Cars also use the lane beside the railway outside the morning peak. They are
+  counted well but cover less of the lane than packed motorcycles, so its
+  congestion score takes the larger of the coverage and the car count.
+- One Causeway lane (`causeway_middle`) carries buses and lorries to Singapore
+  at some times and to Malaysia at others. Its vehicles are counted but belong
+  to neither direction.
 - The test images cover neither the flyover nor the lanes later added at the
   edges of the 2702 roads, and all come from one week.
 - On the test images the total count is 14% too high by day and 2% too high at
@@ -196,3 +196,60 @@ Known limits:
   below the usual.
 - Old photos sent under a new timestamp are only noticed when the file is
   identical or when the daylight does not fit the time.
+
+## Congestion score
+
+```bash
+python src/count_vehicles.py
+python src/lane_coverage.py                    # about 3 minutes
+python src/congestion_index.py                 # writes data/processed/congestion.csv
+python src/analyze_congestion.py               # writes docs/figures/
+```
+
+The score says how full a road is: 0 = empty, 100 = queued on all lanes. How it
+is measured per road is described in `src/congestion_index.py`. The values that
+stand for a full road were fitted to photos whose fullness was estimated by eye,
+then tested on 24 other photos per camera, rated before seeing the scores. All
+ratings were made by an AI assistant, not by a person.
+
+| road | correlation | mean error (points) | day / night bias |
+|---|---|---|---|
+| `causeway_to_my` | 0.82 | 5 | +1 / -6 |
+| `causeway_to_sg` | 0.97 | 7 | +2 / -5 |
+| `causeway_fenced_to_sg` | 0.95 | 9 | -8 / -3 |
+| `causeway_road_to_my` | 0.83 | 13 | +7 / -7 |
+| `flyover_to_my` | 0.86 | 7 | -5 / 0 |
+| `city_to_sg` | 0.88 | 7 | -2 / -8 |
+
+`bke_to_sg` was only compared with 16 photos that were also used for fitting
+(0.98, 2 points); `flyover_motorcycles_to_my` was tested earlier (0.99, 4
+points on 24 photos).
+
+- `causeway_road_to_my` is the least certain: 5 of 24 photos were off by more
+  than 20 points, one hazy night photo by 58 (rated 78, scored 20).
+- Night scores are 3 to 8 points too low on five of the six roads. This is not
+  corrected, so evenings look slightly better than they are.
+- The score stops at 100. `causeway_road_to_my` is at 100 in 17% of all photos
+  and 45% of those on weekdays from 16:00 to 19:59 (`causeway_to_sg`: 9% and
+  21%). It shows the road in view is full, not how far the queue goes beyond it,
+  so "no worse than usual" at those hours can mean "full as usual".
+- About 5% of the photos between two full ones suddenly score more than 35
+  points lower. In 12 such photos of `causeway_road_to_my`, most showed a road
+  that had really emptied; three taken in rain, haze or darkness showed more
+  vehicles than were counted. Such dips are more common when visibility is poor
+  (11% below 0.75).
+
+### Holidays
+
+`config/public_holidays.csv` lists the public holidays of Singapore
+(data.gov.sg, Ministry of Manpower) and Johor (Singapore Consulate in Johor
+Bahru; officeholidays.com for days added later). `config/school_holidays.csv`
+has the school holidays (MOE press releases; ecentral.my for Johor). Not
+confirmed by an official Johor notice: the replacement holidays on 3 and 24
+March 2025.
+
+- The long-weekend figure rests on 9 weekends: 6 from Saturday to Monday and 3
+  from Friday to Sunday. They are shown apart because the same weekday plays a
+  different part in them.
+- School holidays are too few and too unlike each other to separate their
+  effect from the time of year.

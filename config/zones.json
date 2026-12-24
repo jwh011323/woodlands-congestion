@@ -1,5 +1,5 @@
 {
- "_note": "Pixel polygons on 1920x1080 images from the week of 2025-12-01; src/zones.py moves them to where the camera pointed at other times. A vehicle is counted in a zone when the bottom centre of its box (roughly where the wheels are) lies inside; box centres would put tall trucks one carriageway too far up. dir: to_my = towards Malaysia (Johor), to_sg = into Singapore. 2701 covers only the open Causeway section (x 900 to 1900, a stretch visible in every week). Its divider follows the double white line and the gap between the two carriageways in the bottom positions of detected boxes; which side is which was set from night frames: queues of red taillights (leaving Singapore) sit in the water-side lanes, white headlights (entering Singapore) in the rail-side lanes and the fenced motorcycle lane. 2702 directions were checked the same way: taillights on the BKE and city roads, headlights on the Causeway road and the flyover.",
+ "_note": "Pixel polygons on 1920x1080 images from the week of 2025-12-01; src/zones.py moves them to where the camera pointed at other times. A vehicle is counted in a zone when the bottom centre of its box lies inside; box centres would put tall trucks one carriageway too far up. That point sits lower than the wheels of a vehicle standing at an angle, so on 2701 the lines do not follow the paint: they follow the gaps in the bottom positions of all detected boxes. dir: to_my = towards Malaysia (Johor), to_sg = into Singapore, mixed = either. 2701 covers only the open Causeway section (x 900 to 1900, a stretch visible in every week). causeway_middle is one lane that lorries and buses use in both directions, depending on the time: position does not tell which way they go, so it belongs to neither direction. causeway_fenced_to_sg is the lane beside the railway. Directions were read from night photos (red taillights leave Singapore, white headlights enter it) and, for lorries, from which end the cab is on. On the flyover, motorcycles queue in a lane of their own; packed ones are often detected as cars, so that lane is kept apart from the car lane (see src/lane_coverage.py).",
  "2701": [
   {
    "name": "causeway_to_my",
@@ -7,16 +7,36 @@
    "poly": [
     [900, 752],
     [1900, 275],
-    [1900, 343],
-    [900, 887]
+    [1900, 324],
+    [900, 849]
+   ]
+  },
+  {
+   "name": "causeway_middle",
+   "dir": "mixed",
+   "poly": [
+    [900, 849],
+    [1900, 324],
+    [1900, 345],
+    [900, 891]
    ]
   },
   {
    "name": "causeway_to_sg",
    "dir": "to_sg",
    "poly": [
-    [900, 887],
-    [1900, 343],
+    [900, 891],
+    [1900, 345],
+    [1900, 385],
+    [900, 959]
+   ]
+  },
+  {
+   "name": "causeway_fenced_to_sg",
+   "dir": "to_sg",
+   "poly": [
+    [900, 959],
+    [1900, 385],
     [1900, 508],
     [900, 985]
    ]
@@ -66,18 +86,48 @@
    "name": "flyover_to_my",
    "dir": "to_my",
    "poly": [
-    [1050, 395],
-    [1250, 450],
-    [1420, 570],
-    [1600, 740],
-    [1800, 920],
-    [1840, 960],
+    [1050, 417],
+    [1195, 480],
+    [1250, 520],
+    [1290, 565],
+    [1340, 610],
+    [1380, 650],
+    [1415, 680],
+    [1470, 750],
+    [1510, 805],
+    [1570, 850],
+    [1620, 885],
+    [1690, 960],
     [1635, 960],
     [1530, 830],
     [1400, 705],
     [1290, 600],
     [1190, 510],
     [1050, 440]
+   ]
+  },
+  {
+   "name": "flyover_motorcycles_to_my",
+   "dir": "to_my",
+   "poly": [
+    [1690, 960],
+    [1620, 885],
+    [1570, 850],
+    [1510, 805],
+    [1470, 750],
+    [1415, 680],
+    [1380, 650],
+    [1340, 610],
+    [1290, 565],
+    [1250, 520],
+    [1195, 480],
+    [1050, 417],
+    [1050, 395],
+    [1250, 450],
+    [1420, 570],
+    [1600, 740],
+    [1800, 920],
+    [1840, 960]
    ]
   }
  ]
