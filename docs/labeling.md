@@ -168,14 +168,18 @@ Known limits:
 
 - Packed motorcycles are mostly missed, by day and by night: 0 to 2 boxes in
   photos with more than a hundred. This affects the motorcycle lane of the 2702
-  flyover (evenings) and the one on the causeway towards Singapore (mornings).
+  flyover (evenings) and the lane beside the railway on the causeway towards
+  Singapore (mornings).
   Do not use `n_motorcycle` or `n_total` of `flyover_to_my` and
   `causeway_to_sg` as a measure of congestion at those times.
-- For the flyover, `src/flyover_coverage.py` measures the share of the
-  motorcycle lane that is covered instead. Compared with coverage estimated by
-  eye before seeing the score, on 24 photos not used for tuning: correlation
-  0.99, mean error 4 percentage points. The estimates were made by an AI
-  assistant, not by a person. The causeway lane has no such measure yet.
+- For these two lanes, `src/lane_coverage.py` measures the share of the lane
+  that is covered instead. Compared with coverage estimated by eye before
+  seeing the score, on 24 photos per lane not used for tuning: correlation 0.99
+  (flyover) and 0.97 (causeway), mean error 4 percentage points for both. The
+  estimates were made by an AI assistant, not by a person.
+- Cars also use the causeway lane outside the morning peak, so its coverage is
+  not a measure of motorcycles alone. Dark queues of cars in hazy light can
+  score too low (0.32 instead of about 0.55 in one test photo).
 - The test images cover neither the flyover nor the lanes later added at the
   edges of the 2702 roads, and all come from one week.
 - On the test images the total count is 14% too high by day and 2% too high at
