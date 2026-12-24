@@ -56,6 +56,52 @@ that queue (per road: [figures/forecast_error.csv](figures/forecast_error.csv)):
   usual score: LightGBM finds 54% of them and is right in 72% of its calls, the
   usual score 60% and 67%.
 
+## Outlook for dates months ahead
+
+```bash
+python src/outlook.py --period year      # judged on 2026
+python src/outlook.py --period future    # 20 December 2026 to 31 December 2027
+```
+
+The forecasts above need scores from the last hours or days. The outlook uses
+only the calendar: weekday, time, public and school holidays of Singapore and
+Johor. LightGBM gives an expected score, a range meant to hold 8 of 10 scores,
+and the chance of a jam (70 or more).
+
+The test repeats the real use, a year ahead: fitted on 2025, then not updated
+until 19 December 2026. Mean absolute error over the six roads that queue:
+
+| method | all days | ordinary days | in or next to a holiday |
+|---|---|---|---|
+| usual score, last 16 weeks | 17.4 | 16.9 | 19.6 |
+| usual score, past year | 16.9 | 16.4 | 19.3 |
+| **LightGBM, calendar only** | **16.3** | **16.3** | **16.5** |
+
+- On ordinary days it is hardly better than the usual score. The gain is on
+  holidays.
+- The error was 16.1 points in January to June and 16.6 in July to December.
+- 80% of the scores on these roads fell inside the range (75% to 86% per road,
+  with the two exits).
+- The stated chance of a jam was close to what happened: of the times given 80%
+  or more, 86% were jams; of those given 20% or less, 6%.
+- Settings were chosen on January to May 2026, which is part of this test.
+  Fitted on everything before June 2026 and judged on June to December
+  (`--period test`), the error was 16.1 points, against 16.5 for the usual score
+  of the past year.
+- After a first test run the upper bound of one road was stuck at 100. The fix
+  was found on January to May 2026; the expected scores did not change.
+- Expected score (a median), range and chance of a jam come from separate models
+  and can disagree a little.
+- The model has seen most holidays once or twice, so single holidays are
+  uncertain.
+- Johor's 2027 holidays are from the Prime Minister's Department list, with
+  replacement days added by its rule for Sundays. Those marked tentative may
+  still move. Its 2027 school holidays are from a website that is not the
+  ministry's own.
+- The RTS Link railway between Woodlands North and Johor Bahru is
+  [expected to open in February 2027](https://www.asiaone.com/malaysia/jb-singapore-rts-link-clears-key-hurdles-ahead-expected-february-2027-opening-say-anwar).
+  The model cannot know what that changes.
+
 ## Limits
 
 - The score is itself 5 to 13 points off the ratings by eye, and a road can fill
