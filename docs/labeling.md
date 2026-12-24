@@ -173,3 +173,15 @@ Known limits:
   edges of the 2702 roads, and all come from one week.
 - On the test images the total count is 14% too high by day and 2% too high at
   night, so night looks slightly quieter than it is.
+- Fog and heavy rain hide vehicles. `src/image_quality.py` scores how visible
+  the railings and walls beside the roads are, compared with the usual at that
+  time of day, and `src/count_vehicles.py` leaves out the bad photos: 1,450 of
+  66,912 (2.2%), of which 1,358 for poor visibility and the rest for cut-off
+  files, repeated files or wrong timestamps (`config/bad_periods.csv`).
+- The dropped photos are not spread evenly: 18% of the 2702 photos in October
+  2026 (haze) and 6-7% of those between 12:00 and 16:59, when it rains most.
+  Jams caused by heavy rain are therefore under-represented.
+- Photos just above the visibility cut (0.55-0.7) still give counts about 5-25%
+  below the usual.
+- Old photos sent under a new timestamp are only noticed when the file is
+  identical or when the daylight does not fit the time.

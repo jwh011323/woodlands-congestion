@@ -1,0 +1,5 @@
+camera_id,start,end,reason
+2701,2025-12-24T21:00:00,2025-12-25T08:30:00,feed about 1.5 h behind its timestamps: still dark at 08:30
+2702,2025-12-24T21:00:00,2025-12-25T08:30:00,feed about 1.5 h behind its timestamps: still dark at 08:30
+2701,2026-09-15T07:00:00,2026-09-15T08:30:00,old photos under new timestamps: dark after sunrise
+2702,2026-09-15T07:00:00,2026-09-15T08:30:00,old photos under new timestamps: dark after sunrise

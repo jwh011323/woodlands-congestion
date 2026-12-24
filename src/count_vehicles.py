@@ -4,9 +4,10 @@ Turn detected boxes into vehicle counts per road for each snapshot.
 A box belongs to a zone in config/zones.json when its bottom centre, roughly
 where the wheels are, lies inside the zone polygon, after correcting for the
 camera movement (see zones.py).
-Boxes under --conf are ignored. Every usable, detected snapshot gets a row for
-each zone of its camera, so roads with no vehicles appear as zeros instead of
-disappearing. Add the zones of one camera and direction for a direction total.
+Boxes under --conf are ignored. Photos that image_quality.py marked as bad are
+left out: a road hidden by fog is unknown, not empty. Every other usable,
+detected snapshot gets a row for each zone of its camera, so roads with no
+vehicles appear as zeros instead of disappearing. Add the zones of one camera and direction for a direction total.
 
 Two measures per row:
   n_*        box counts by class
@@ -14,7 +15,8 @@ Two measures per row:
              counts flatten out because boxes start to overlap
 
 Input:  data/interim/snapshots.csv, the detections and their .done.csv from
-        detect.py, config/zones.json, config/camera_offsets.csv
+        detect.py, data/interim/image_quality.csv, config/zones.json,
+        config/camera_offsets.csv
 Output: data/processed/counts.csv
         query_time, camera_id, zone, dir, n_car, n_bus, n_truck, n_motorcycle,
         n_total, occupancy
@@ -39,6 +41,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--snapshots", default="data/interim/snapshots.csv")
     p.add_argument("--detections", default="data/interim/detections_round2_aligned.csv")
+    p.add_argument("--quality", default="data/interim/image_quality.csv")
     p.add_argument("--conf", type=float, default=0.25)
     p.add_argument("--zones", default="config/zones.json")
     p.add_argument("--offsets", default="config/camera_offsets.csv")
@@ -68,6 +71,13 @@ def main():
     snaps = pd.read_csv(args.snapshots, dtype={"camera_id": str})
     done = pd.read_csv(Path(args.detections).with_suffix(".done.csv"), dtype={"camera_id": str})
     snaps = snaps[snaps["usable"]].merge(done[["query_time", "camera_id"]], on=["query_time", "camera_id"])
+    quality = pd.read_csv(args.quality, dtype={"camera_id": str}, keep_default_na=False)
+    snaps = snaps.merge(quality[["query_time", "camera_id", "bad"]], on=["query_time", "camera_id"], how="left",
+                        validate="one_to_one")
+    if snaps["bad"].isna().any():
+        sys.exit(f"{snaps['bad'].isna().sum()} photos have no quality score; run src/image_quality.py first")
+    print(f"{(snaps['bad'] != '').sum()} bad photos left out")
+    snaps = snaps[snaps["bad"] == ""]
     info = pd.DataFrame([{"camera_id": cam, "zone": z["name"], "dir": z["dir"], "zone_area": polygon_area(z["poly"])}
                          for cam, items in zones.zones.items() for z in items])
     out = snaps[["query_time", "camera_id"]].merge(info, on="camera_id")
