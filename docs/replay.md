@@ -13,7 +13,8 @@ python src/export_web.py                # packs them with the scores into docs/d
 python -m http.server 8765              # then open http://localhost:8765/docs/
 ```
 
-- The photos are not copied here. The page loads each from data.gov.sg, at the
+- The photos are not copied here, apart from the two in the README's screenshot.
+  The page loads each from data.gov.sg, at the
   address it was downloaded from for this project.
 - The road outlines move with the camera, which turned slowly over the two
   years.
