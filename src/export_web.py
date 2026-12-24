@@ -45,6 +45,21 @@ ROADS = {
 }
 NONE = 255
 
+# The two flyover lanes as drawn on the page. The outlines in config/zones.json
+# are rougher there: the car lane also takes in the wall and the fence. They stay
+# as they are because the detections were made with them; the scores of these two
+# lanes come from the areas in lane_coverage.py.
+LANE_LINE = [[1130, 448], [1155, 454], [1180, 465], [1202, 476], [1222, 488], [1240, 503], [1257, 521], [1280, 544],
+             [1303, 567], [1330, 594], [1355, 618], [1380, 642], [1402, 666], [1417, 684]]
+DRAWN = {
+    "flyover_to_my": [*LANE_LINE, [1417, 700], [1385, 700], [1370, 686], [1355, 670], [1330, 645], [1310, 623],
+                      [1280, 591], [1255, 566], [1234, 543], [1212, 518], [1192, 500], [1175, 483], [1155, 467],
+                      [1132, 454]],
+    "flyover_motorcycles_to_my": [[1690, 960], [1620, 885], [1570, 850], [1510, 805], [1470, 750], *LANE_LINE[::-1],
+                                  [1050, 417], [1050, 395], [1250, 450], [1420, 570], [1600, 740], [1800, 920],
+                                  [1840, 960]],
+}
+
 
 def as_bytes(table: pd.DataFrame) -> np.ndarray:
     """Whole points, [road][time]."""
@@ -104,7 +119,8 @@ def main():
         "forecast_from": PERIODS["test"][0],
         "outlook_days": len(outlook[0]) // 48,
         "cameras": CAMERAS,
-        "roads": [{"id": z["name"], "name": ROADS[z["name"]], "dir": z["dir"], "camera": c, "poly": z["poly"]}
+        "roads": [{"id": z["name"], "name": ROADS[z["name"]], "dir": z["dir"], "camera": c,
+                   "poly": DRAWN.get(z["name"], z["poly"])}
                   for name in ROADS for c in CAMERAS for z in zones[c] if z["name"] == name],
         "offsets": {c: g[["step", "a", "b", "tx", "ty"]].round(5).to_numpy().tolist()
                     for c, g in offsets.sort_values("time").groupby("camera_id")},
