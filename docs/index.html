@@ -10,131 +10,219 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
-  --border: rgba(11,11,11,.10); --score: #f47230; --forecast: #257de0; --usual: #8c8c8c;
+  --page: #f2f5f6; --surface: #ffffff; --ink: #10181d; --ink2: #56636b; --grid: #e1e7ea; --axis: #c3cdd2;
+  --score: #f47230; --forecast: #257de0; --usual: #84929a; --well: #e4eaed;
+  --shadow: 0 1px 2px rgba(16,24,29,.06), 0 6px 20px -12px rgba(16,24,29,.18);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
-    --border: rgba(255,255,255,.10); --score: #e76624; --forecast: #338ced; --usual: #8c8c8c;
+    --page: #0c1114; --surface: #141b1f; --ink: #e8eef1; --ink2: #95a3ab; --grid: #253036; --axis: #3a474e;
+    --score: #e76624; --forecast: #338ced; --usual: #7f8d95; --well: #1c2529;
+    --shadow: none;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
-h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
-h2 { font-size: 16px; margin: 28px 0 10px; }
-p { margin: 0 0 10px; max-width: 72ch; }
-a { color: inherit; text-underline-offset: 2px; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 1240px; margin: 0 auto; padding: 40px 24px 64px; }
+h1 { font-size: 40px; line-height: 1.05; margin: 0; letter-spacing: -.03em; font-weight: 700; }
+h2 { font-size: 19px; line-height: 1.3; margin: 0; letter-spacing: -.01em; }
+p { margin: 0 0 10px; max-width: 68ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+a:hover { text-decoration-color: currentColor; }
 .soft { color: var(--ink2); }
+.lead { font-size: 18px; line-height: 1.45; margin: 12px 0 0; color: var(--ink2); max-width: 60ch; }
 button, select, input { font: inherit; color: inherit; }
-button, select, input[type=date] { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 0 12px; height: 40px; }
-button { cursor: pointer; }
-button:hover:not(:disabled) { border-color: var(--ink2); }
-button:disabled { opacity: .4; cursor: default; }
+button, select { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--forecast); outline-offset: 2px; }
 
-.bar { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 12px 0; margin-top: 12px; border-bottom: 1px solid var(--grid); }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-#play { background: var(--ink); color: var(--page); border-color: var(--ink); min-width: 84px; }
-.now { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-#clock { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 72px; }
-#time { flex: 1; accent-color: var(--ink); height: 28px; min-width: 0; margin: 0; }
-.check { display: inline-flex; gap: 6px; align-items: center; height: 40px; cursor: pointer; }
+/* Player */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 14px 0 12px; margin-top: 18px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+#play { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--ink); color: var(--page); display: grid; place-items: center; transition: transform .12s; }
+#play:hover { transform: scale(1.05); }
+#play svg { width: 22px; height: 22px; fill: currentColor; }
+.when { flex: 1 1 230px; min-width: 0; }
+.when > div:first-child { display: flex; align-items: center; gap: 10px; }
+#clock { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#mode { font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 5px; background: var(--well); }
+.later #mode { background: var(--forecast); color: #fff; }
 #day { font-weight: 600; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.group { display: inline-flex; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.group > * { border: 0; background: none; height: 38px; }
+.group > button { width: 38px; font-size: 17px; }
+.group > * + * { border-left: 1px solid var(--grid); }
+.group > input { padding: 0 10px; }
+.group > :focus-visible { outline-offset: -3px; border-radius: 8px; }
+.btn, #sample { height: 40px; padding: 0 14px; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; }
+.group > button:hover:not(:disabled), .btn:hover, #sample:hover { background-color: var(--well); }
+button:disabled { opacity: .35; cursor: default; }
+#sample { appearance: none; width: 196px; padding-right: 34px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 50%), linear-gradient(-45deg, transparent 50%, var(--ink2) 50%);
+  background-size: 5px 5px; background-position: right 18px center, right 13px center; background-repeat: no-repeat; }
+.check { display: inline-flex; gap: 8px; align-items: center; height: 40px; padding: 0 4px; cursor: pointer; }
+.check input { appearance: none; width: 32px; height: 18px; margin: 0; border-radius: 9px; background: var(--axis); position: relative; cursor: pointer; transition: background .15s; }
+.check input::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.check input:checked { background: var(--ink); }
+.check input:checked::after { transform: translateX(14px); background: var(--page); }
 
-.cams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
-figure { margin: 0; }
-.cam { position: relative; background: #2b2b2b; border-radius: 6px; overflow: hidden; }
+/* The day as two strips; the time slider lies on top of them */
+.strip { display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; margin-top: 14px; }
+.strip .names { display: grid; grid-template-rows: 22px 22px; row-gap: 3px; font-size: 13px; line-height: 22px; color: var(--ink2); }
+.track { position: relative; min-width: 0; }
+#touch { position: relative; cursor: ew-resize; touch-action: pan-y; }
+#heat rect { fill: transparent; stroke: var(--axis); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 2 3; }
+#heat rect[style*="color-mix"] { stroke: none; }
+.key .gap { background: none; border: 1px dashed var(--axis); }
+.later .key span:last-child { display: none; }
+.short { display: none; }
+#heat { display: block; width: 100%; height: 47px; border-radius: 5px; background: var(--page); }
+#time { appearance: none; position: absolute; left: 0; top: -4px; width: 100%; height: 55px; margin: 0; background: none; pointer-events: none; }
+#time::-webkit-slider-runnable-track { height: 55px; background: none; }
+#time::-moz-range-track { height: 55px; background: none; }
+#time::-webkit-slider-thumb { appearance: none; width: var(--cell, 20px); height: 55px; border: 2.5px solid var(--ink); border-radius: 5px; background: none; box-shadow: 0 0 0 1.5px var(--page); }
+#time::-moz-range-thumb { box-sizing: border-box; width: var(--cell, 20px); height: 55px; border: 2.5px solid var(--ink); border-radius: 5px; background: none; box-shadow: 0 0 0 1.5px var(--page); }
+#time:focus-visible { outline-offset: 3px; border-radius: 6px; }
+.hours { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 12px; color: var(--ink2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.key { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink2); margin-top: 6px; }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 14px; height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--hue) var(--mix), var(--well)); }
+
+#outlook { margin: 14px 0 0; padding-left: 0; max-width: 92ch; }
+
+/* Cameras */
+.cams { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+figure { margin: 0; min-width: 0; }
+.cam { position: relative; background: #1b2327; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
 .cam svg { display: block; width: 100%; height: auto; }
-.cam polygon { fill: #f47230; stroke: #fff; stroke-opacity: .55; vector-effect: non-scaling-stroke; stroke-width: 1; }
-.cam .msg { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.72); color: #fff; font-size: 13px; padding: 3px 8px; border-radius: 4px; }
+.cam polygon { fill: var(--hue); stroke: #fff; stroke-opacity: .6; vector-effect: non-scaling-stroke; stroke-width: 1; transition: fill-opacity .25s; }
+.cam polygon.on { stroke-opacity: 1; stroke-width: 3; }
+.cam .tag circle { fill: #10181d; fill-opacity: .86; stroke: #fff; stroke-opacity: .85; stroke-width: 2.5; }
+.cam .tag text { fill: #fff; font-size: 30px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.cam .tag { pointer-events: none; }
+.later .cam image { opacity: .7; filter: grayscale(.9); }
+.cam .msg { position: absolute; left: 12px; bottom: 12px; right: 12px; width: fit-content; background: rgba(10,16,20,.84); color: #fff; font-size: 13px; line-height: 1.4; padding: 5px 10px; border-radius: 6px; }
 .cam .msg:empty { display: none; }
-figcaption { font-size: 13px; color: var(--ink2); padding-top: 6px; }
+figcaption { font-size: 14px; padding-top: 8px; }
 
-.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px 10px; min-width: 0; }
-.card h3 { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; }
-.val { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 6px; min-height: 36px; }
-.num { font-size: 26px; font-weight: 600; line-height: 36px; }
-.meter { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
-.meter i { display: block; height: 100%; background: var(--score); border-radius: 3px; }
-.card svg { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; touch-action: pan-y; cursor: pointer; }
-.card text { fill: var(--ink2); font-size: 11px; }
-.next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0 0; font-size: 12px; color: var(--ink2); }
+/* Roads */
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 36px 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.card { background: var(--surface); border-radius: 10px; padding: 16px 16px 14px; min-width: 0; box-shadow: var(--shadow); }
+.card h3 { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.35; }
+.val { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 8px; }
+.num { font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.meter { height: 5px; border-radius: 3px; background: var(--well); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--hue); border-radius: 3px; transition: width .25s; }
+.card svg { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; touch-action: pan-y; cursor: pointer; }
+.card text { fill: var(--ink2); font-size: 10.5px; }
+.next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 12.5px; color: var(--ink2); }
 .next.two { grid-template-columns: repeat(2, 1fr); }
 .next div { display: flex; flex-direction: column; }
-.next dd { margin: 0; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink2); margin: 20px 0 0; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.next dd { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--ink2); margin: 16px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
 .legend svg { width: 22px; height: 10px; }
-#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 7px; padding: 8px 12px; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 #tip b { display: block; }
-.notes { border-top: 1px solid var(--grid); margin-top: 32px; padding-top: 4px; }
-.notes p, .notes li { font-size: 14px; }
-ul { margin: 0 0 10px; padding-left: 20px; max-width: 72ch; }
-.notice { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 10px 14px; margin-top: 18px; max-width: 84ch; }
-.legend[hidden], .cams[hidden], .next[hidden] { display: none; }
-#error { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 14px; margin-top: 16px; }
-@media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 620px) {
-  main { padding: 20px 14px 40px; }
-  .cams, .cards { grid-template-columns: 1fr; }
+
+.notes { border-top: 1px solid var(--axis); margin-top: 48px; padding-top: 24px; display: grid; grid-template-columns: 1fr 2.4fr; gap: 12px 40px; }
+.notes p, .notes li { font-size: 14.5px; }
+.notes ul { margin: 0 0 16px; padding: 0; list-style: none; columns: 2; column-gap: 36px; }
+.notes li { break-inside: avoid; margin-bottom: 14px; text-wrap: pretty; }
+.notes li b { display: block; }
+#error { background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 14px; margin-top: 16px; }
+#view { --hue: var(--score); }
+.later #view, .later .bar { --hue: var(--forecast); }
+.bar { --hue: var(--score); }
+@media (max-height: 760px) { .bar { position: static; } }
+@media (max-width: 1040px) { .cards { grid-template-columns: repeat(2, 1fr); } .notes { grid-template-columns: 1fr; } }
+@media (max-width: 680px) {
+  main { padding: 26px 16px 48px; }
+  h1 { font-size: 32px; }
+  .lead { font-size: 16.5px; }
   .bar { position: static; }
-  #sample { width: 100%; }
+  .cams, .cards { grid-template-columns: 1fr; }
+  .cards { gap: 12px; }
+  .pick { width: 100%; }
+  .group { flex: 1; }
+  .group > input { flex: 1; min-width: 0; text-align: center; }
+  #sample { flex: 1; min-width: 100%; }
+  .row { gap: 12px 14px; }
+  .when { flex-basis: 0; }
+  .strip { column-gap: 10px; }
+  .long { display: none; }
+  .short { display: inline; }
+  .key { grid-column: 1 / -1; }
+  .cam .tag text { font-size: 50px; }
+  .cam .tag circle { r: 46px; }
+  .notes ul { columns: 1; }
 }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Woodlands Checkpoint replay and outlook</h1>
-  <p>How full were the roads between Singapore and Johor? Pick a day from 2025 or 2026 and play it back,
-    half hour by half hour, or pick a day in 2027 to see what to expect. Scores are measured from public
-    traffic-camera photos: 0 is an empty road, 100 is queued on every lane.</p>
+  <h1>Woodlands Checkpoint</h1>
+  <p class="lead">How full the roads between Singapore and Johor were on any day of 2025 and 2026, measured from
+    public traffic-camera photos, and how full to expect them in 2027.</p>
 
   <div class="bar" id="controls" hidden>
     <div class="row">
-      <button id="play" type="button">Play</button>
-      <button id="prev" type="button" aria-label="Previous day">&larr;</button>
-      <input id="date" type="date" aria-label="Date">
-      <button id="next" type="button" aria-label="Next day">&rarr;</button>
-      <button id="today" type="button">Now</button>
-      <select id="sample" aria-label="Go to an example">
-        <option value="">Go to an example</option>
-        <optgroup label="Outlook">
-        <option value="2027-02-05T17:00">Friday before Chinese New Year 2027</option>
-        <option value="2027-03-26T08:00">Good Friday 2027</option>
-        <option value="2027-04-14T17:00">An ordinary Wednesday in April 2027</option>
-        <option value="2027-08-07T08:00">Saturday of the National Day weekend 2027</option>
-        <option value="2027-12-25T08:00">Christmas Day 2027</option>
-        </optgroup>
-        <optgroup label="Replay">
-        <option value="2026-08-07T16:00">Friday before the National Day weekend</option>
-        <option value="2026-08-09T08:00">Sunday of the National Day weekend</option>
-        <option value="2026-08-10T08:00">Monday of the National Day weekend</option>
-        <option value="2026-09-23T05:30">An ordinary Wednesday morning</option>
-        <option value="2026-09-24T16:00">An ordinary Thursday evening</option>
-        <option value="2025-04-18T03:00">Good Friday 2025, before dawn</option>
-        </optgroup>
-      </select>
-      <label class="check"><input id="photos" type="checkbox" checked> Photos</label>
-      <label class="check"><input id="fast" type="checkbox"> Fast</label>
+      <button id="play" type="button"></button>
+      <div class="when">
+        <div><span id="clock"></span><span id="mode"></span></div>
+        <div><span id="day"></span> <span id="holiday" class="soft"></span></div>
+      </div>
+      <div class="pick">
+        <div class="group">
+          <button id="prev" type="button" aria-label="Previous day">&larr;</button>
+          <input id="date" type="date" aria-label="Date">
+          <button id="next" type="button" aria-label="Next day">&rarr;</button>
+        </div>
+        <button id="today" class="btn" type="button">Now</button>
+        <select id="sample" aria-label="Go to an example">
+          <option value="">Go to an example</option>
+          <optgroup label="Outlook">
+          <option value="2027-02-05T17:00">Friday before Chinese New Year 2027</option>
+          <option value="2027-03-26T08:00">Good Friday 2027</option>
+          <option value="2027-04-14T17:00">An ordinary Wednesday in April 2027</option>
+          <option value="2027-08-07T08:00">Saturday of the National Day weekend 2027</option>
+          <option value="2027-12-25T08:00">Christmas Day 2027</option>
+          </optgroup>
+          <optgroup label="Replay">
+          <option value="2026-08-07T16:00">Friday before the National Day weekend</option>
+          <option value="2026-08-09T08:00">Sunday of the National Day weekend</option>
+          <option value="2026-08-10T08:00">Monday of the National Day weekend</option>
+          <option value="2026-09-23T05:30">An ordinary Wednesday morning</option>
+          <option value="2026-09-24T16:00">An ordinary Thursday evening</option>
+          <option value="2025-04-18T03:00">Good Friday 2025, before dawn</option>
+          </optgroup>
+        </select>
+        <label class="check"><input id="photos" type="checkbox" role="switch" checked> Photos</label>
+        <label class="check"><input id="fast" type="checkbox" role="switch"> Fast</label>
+      </div>
     </div>
-    <div class="now">
-      <span id="clock"></span>
-      <input id="time" type="range" min="0" max="47" step="1" aria-label="Time of day">
+    <div class="strip">
+      <div class="names"><span>To <span class="long">Malaysia</span><span class="short">MY</span></span><span>To <span class="long">Singapore</span><span class="short">SG</span></span></div>
+      <div class="track">
+        <div id="touch">
+          <svg id="heat" viewBox="0 0 48 47" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input id="time" type="range" min="0" max="47" step="1" aria-label="Time of day">
+        </div>
+        <div class="hours" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div>
+      </div>
+      <div class="key" id="key"></div>
     </div>
-    <div><span id="day"></span> <span id="holiday" class="soft"></span></div>
   </div>
   <div id="error" role="alert" hidden></div>
 
   <div id="view" hidden>
-    <div id="outlook" class="notice" hidden>
-      <b>Outlook, not a measurement.</b> This day is after the last photo used here (<span id="last"></span>). The
-      values come from the weekday, the time and the holidays of Singapore and Johor, not from current traffic.
-      The RTS Link railway is expected to open in February 2027 and may change these patterns.
-    </div>
+    <p id="outlook" hidden><b>Expected, not measured.</b> These values come from the weekday, the time and the
+      holidays of Singapore and Johor, not from current traffic; the last photo used is from <span id="last"></span>.
+      The RTS Link railway is expected to open in February 2027 and may change these patterns.</p>
     <div class="cams" id="cams"></div>
     <div class="legend" id="legend_outlook" hidden>
       <span><svg><path d="M0 5H22" stroke="var(--forecast)" stroke-width="2"/></svg>Expected score</span>
@@ -145,34 +233,39 @@ ul { margin: 0 0 10px; padding-left: 20px; max-width: 72ch; }
       <span><svg><path d="M0 5H22" stroke="var(--forecast)" stroke-width="2"/></svg>Forecast made a day before (LightGBM)</span>
       <span><svg><path d="M0 5H22" stroke="var(--usual)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>Usual for this weekday and time</span>
     </div>
-    <p id="noforecast" class="soft" style="margin-top:8px" hidden>Forecasts start on 1 June 2026. The forecasting model learned from the days before that, so showing its guesses for them would flatter it.</p>
-    <h2>To Malaysia</h2>
+    <p id="noforecast" class="soft" style="margin:8px 0 0" hidden>Forecasts start on 1 June 2026. The forecasting model learned from the days before that, so showing its guesses for them would flatter it.</p>
+    <div class="head"><h2>To Malaysia</h2><span id="mean_to_my" class="soft"></span></div>
     <div class="cards" id="to_my"></div>
-    <h2>To Singapore</h2>
+    <div class="head"><h2>To Singapore</h2><span id="mean_to_sg" class="soft"></span></div>
     <div class="cards" id="to_sg"></div>
   </div>
 
   <div class="notes">
     <h2>How to read this</h2>
+    <div>
     <ul>
-      <li>This page shows the past and an outlook, not live traffic. All times are Singapore time.</li>
-      <li>A detection model counts vehicles, or measures how much of a lane is covered, in each photo. Compared with
-        an AI assistant's estimates by eye, the score is off by 5 to 13 points on average, depending on the road.</li>
-      <li>Clear is below 20, light below 45, busy below 70 and jammed from 70. At 100 the road in view is full; the
-        queue may go on beyond it.</li>
-      <li>The Causeway lane between the two directions has no score: buses and lorries use it both ways.</li>
-      <li>Forecasts for June to December 2026 were made with what was known at the time. On average they are off
-        by 12 points at 30 minutes, 15 at 2 hours and 16 a day ahead on the six roads that queue.</li>
-      <li>The outlook after 19 December 2026 knows only the calendar. Tested on 2026 with nothing newer than
+      <li><b>What the score means</b>0 is an empty road and 100 is queued on every lane. Clear is below 20, light
+        below 45, busy below 70 and jammed from 70. At 100 the road in view is full; the queue may go on beyond it.</li>
+      <li><b>How it is measured</b>A detection model counts vehicles, or measures how much of a lane is covered, in
+        each photo. Compared with an AI assistant's estimates by eye, the score is off by 5 to 13 points on average,
+        depending on the road.</li>
+      <li><b>Not live traffic</b>This page shows the past and an outlook. All times are Singapore time.</li>
+      <li><b>Forecasts for June to December 2026</b>Made with what was known at the time. On average they are off by
+        12 points at 30 minutes, 15 at 2 hours and 16 a day ahead on the six roads that queue.</li>
+      <li><b>Outlook after 19 December 2026</b>It knows only the calendar. Tested on 2026 with nothing newer than
         2025, it was off by 16 points on average on the six roads that queue, and 80% of the scores fell inside the
-        range. The expected score is a median; score, range and chance of a jam are estimated separately
-        and can disagree a little. It knows nothing about weather, accidents or roadworks. Holidays marked tentative may move.</li>
+        range. The expected score is a median; score, range and chance of a jam are estimated separately and can
+        disagree a little. It knows nothing about weather, accidents or roadworks. Holidays marked tentative may
+        move.</li>
+      <li><b>What is left out</b>The Causeway lane between the two directions has no score: buses and lorries use it
+        both ways. The colour strips and averages leave out the two exits, which rarely queue.</li>
     </ul>
     <p>Method, tests and code: <a href="https://github.com/jwh011323/woodlands-congestion">github.com/jwh011323/woodlands-congestion</a></p>
     <p>Contains information from Traffic Images accessed in December 2026 from
       <a href="https://data.gov.sg">data.gov.sg</a>, made available under the terms of the
       <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence version 1.0</a>.
       Photos load directly from data.gov.sg. This page is a personal project and is not connected with any government agency.</p>
+    </div>
   </div>
 </main>
 <div id="tip" hidden></div>
@@ -184,8 +277,11 @@ const NS = "http://www.w3.org/2000/svg";
 const DAY = 48, NONE = 255;
 const HORIZONS = [["30 min", 1], ["2 hours", 4], ["1 day", 48]];
 const VIEW = {"2701": [551, 230, 1369, 770], "2702": [230, 150, 1653, 930]};
-const CAPTION = {"2701": "Camera 2701: the Causeway", "2702": "Camera 2702: roads at the checkpoint"};
+const CAPTION = {"2701": "The Causeway", "2702": "Roads at the checkpoint"};
 const STATES = [[20, "Clear"], [45, "Light"], [70, "Busy"], [101, "Jammed"]];
+const EXITS = ["bke_to_sg", "city_to_sg"];  // left out of the averages, they rarely queue
+const SHIFT = {causeway_to_my: -.12, causeway_to_sg: .1, causeway_fenced_to_sg: -.06};  // keeps the numbers apart
+const ICON = {Play: "M6 3.5v17L20 12z", Pause: "M5 4h5v16H5zm9 0h5v16h-5z"};
 const W = 260, H = 92, TOP = 6, BASE = 74;  // chart box in its own units
 
 let meta, start, measured, steps, outlook = null, t = 0, timer = null, playing = false, drawn = 0;
@@ -216,17 +312,26 @@ function monthOf(step) {
 const inside = step => step >= 0 && step < steps;
 async function need(step) {
   await Promise.all([step, step + DAY].filter(s => s >= 0 && s < measured).map(s => monthOf(s).ready));
+  if (step >= measured) await monthOf(lookalike(step)).ready;
   if (step >= measured && !outlook) {
     const r = await fetch("data/outlook.bin");
     if (!r.ok) throw new Error("data/outlook.bin: " + r.status);
     outlook = new Uint8Array(await r.arrayBuffer());
   }
 }
+// Days without photos borrow one from the last week of the data, at the same weekday and time.
+const lookalike = step => step < measured ? step : measured - 7 * DAY + (step - measured) % (7 * DAY);
 // table 0: expected score, 1 and 2: range, 3: chance of a jam in %
 function ahead(table, road, step) {
   if (!outlook || step < measured || !inside(step)) return null;
   return outlook[(table * meta.roads.length + road) * (steps - measured) + step - measured];
 }
+const current = (road, step) => step >= measured ? ahead(0, road, step) : value(0, road, step);
+function mean(dir, step) {
+  const v = meta.roads.map((r, i) => [r, i]).filter(([r]) => r.dir === dir && !EXITS.includes(r.id)).map(([, i]) => current(i, step));
+  return v.includes(null) ? null : Math.round(v.reduce((a, b) => a + b) / v.length);  // only over all of them
+}
+const shade = v => `color-mix(in srgb, var(--hue) ${Math.round(8 + .92 * v)}%, var(--well))`;
 // table 0: score, 1: usual, 2 to 4: forecasts by horizon
 function value(table, road, step) {
   if (step < 0 || step >= measured) return null;
@@ -271,7 +376,35 @@ function html(tag, cls, parent, text) {
 }
 const px = i => 22 + i / DAY * (W - 24), py = v => BASE - v / 100 * (BASE - TOP);
 
+// A point well inside a road outline: the middle of its widest horizontal cut near the centre of area.
+function middle(poly, shift = 0) {
+  let a = 0, cy = 0;
+  poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], w = p[0] * q[1] - q[0] * p[1]; a += w; cy += (p[1] + q[1]) * w; });
+  const ys = poly.map(p => p[1]), y = cy / (3 * a) + shift * (Math.max(...ys) - Math.min(...ys)), x = [];
+  poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; if ((p[1] > y) !== (q[1] > y)) x.push(p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); });
+  x.sort((m, n) => m - n);
+  let best = [x[0], x[1]];
+  for (let i = 0; i < x.length; i += 2) if (x[i + 1] - x[i] > best[1] - best[0]) best = [x[i], x[i + 1]];
+  return [(best[0] + best[1]) / 2, y];
+}
 function build() {
+  $("heat").cells = ["to_my", "to_sg"].map((dir, j) => Array.from({length: DAY}, (_, k) => svg("rect", {x: k, y: j * 25, width: .94, height: 22}, $("heat"))));
+  for (const [from, name] of [[0, "Clear"], [20, "Light"], [45, "Busy"], [70, "Jammed"]]) {
+    const e = html("span", "", $("key")), box = html("i", "", e);
+    box.style.background = shade({0: 5, 20: 32, 45: 57, 70: 90}[from]);
+    e.append(`${name} ${from ? "from " + from : "below 20"}`);
+  }
+  const gap = html("span", "", $("key"));
+  html("i", "gap", gap);
+  gap.append("Photo missing or unclear");
+  // Dragged by hand on the strips: a range input is hard to grab on phones. Keys still go to the input.
+  const strip = $("touch"), seek = e => {
+    const b = strip.getBoundingClientRect(), k = Math.min(DAY - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * DAY)));
+    if (k !== t % DAY) go(t - t % DAY + k);
+  };
+  strip.addEventListener("pointerdown", e => { if (e.button) return; strip.setPointerCapture(e.pointerId); $("time").focus({preventScroll: true, focusVisible: false}); seek(e); });
+  strip.addEventListener("pointermove", e => { if (strip.hasPointerCapture(e.pointerId)) seek(e); });
+  new ResizeObserver(e => $("time").style.setProperty("--cell", e[0].contentRect.width / DAY + "px")).observe($("heat"));
   meta.cameras.slice().reverse().forEach(id => {
     const fig = html("figure", "", $("cams")), box = html("div", "cam", fig);
     const s = svg("svg", {viewBox: VIEW[id].join(" "), role: "img", "aria-label": CAPTION[id]}, box);
@@ -280,8 +413,17 @@ function build() {
       const e = svg("polygon", {points: r.poly.map(p => p.join()).join(" ")}, g);
       return {i, r, e, title: svg("title", {}, e)};
     });
+    for (const z of zones) {
+      const [x, y] = middle(z.r.poly, SHIFT[z.r.id]);
+      z.tag = svg("g", {class: "tag", transform: `translate(${x} ${y})`}, g);
+      svg("circle", {r: 30}, z.tag);
+      z.num = svg("text", {dy: ".35em"}, z.tag);
+      z.e.addEventListener("pointerenter", () => z.e.classList.add("on"));
+      z.e.addEventListener("pointerleave", () => z.e.classList.remove("on"));
+    }
     cams[id] = {image, g, zones, msg: html("div", "msg", box), index: meta.cameras.indexOf(id), url: null};
-    html("figcaption", "", fig, CAPTION[id] + ". The stronger the orange, the fuller the road.");
+    const cap = html("figcaption", "", fig, CAPTION[id]);
+    cams[id].older = html("span", "soft", cap);
   });
   meta.roads.forEach((r, i) => {
     const c = html("section", "card", $(r.dir)), o = {i, r};
@@ -300,6 +442,10 @@ function build() {
     o.ahead = svg("path", {fill: "none", stroke: "var(--forecast)", "stroke-width": 2, "stroke-linejoin": "round"}, s);
     o.dots = svg("g", {fill: "var(--score)"}, s);
     o.cursor = svg("line", {y1: TOP - 4, y2: BASE, stroke: "var(--ink)", "stroke-width": 1}, s);
+    o.here = svg("circle", {r: 4.5, fill: "var(--hue)", stroke: "var(--surface)", "stroke-width": 2}, s);
+    const zone = on => { for (const z of cams[r.camera].zones) if (z.i === i) z.e.classList.toggle("on", on); };
+    c.addEventListener("pointerenter", () => zone(true));
+    c.addEventListener("pointerleave", () => zone(false));
     const pick = e => {
       const b = s.getBoundingClientRect(), k = Math.round(((e.clientX - b.left) / b.width * W - 22) / (W - 24) * DAY);
       return Math.min(DAY - 1, Math.max(0, k));
@@ -354,13 +500,18 @@ function drawDay() {
   $("noforecast").hidden = date >= meta.forecast_from;
   const later = t >= measured;  // days start at midnight, so a day is on one side or the other
   $("outlook").hidden = $("legend_outlook").hidden = !later;
-  $("cams").hidden = $("legend_replay").hidden = later;
+  $("legend_replay").hidden = later;
+  document.body.classList.toggle("later", later);
+  $("mode").textContent = later ? "Expected" : "Measured";
+  ["to_my", "to_sg"].forEach((dir, j) => $("heat").cells[j].forEach((e, k) => {
+    const v = mean(dir, first + k);
+    e.style.fill = v == null ? "" : shade(v);
+  }));
   for (const o of cards) {
     o.usual.setAttribute("d", line(1, o.i, first));
     o.ahead.setAttribute("d", later ? line(0, o.i, first, ahead) : line(4, o.i, first));
     o.band.setAttribute("d", later ? band(o.i, first) : "");
     o.outlook.hidden = !later;
-    o.fill.style.background = later ? "var(--forecast)" : "";
     o.dots.replaceChildren();
     o.points = [];
     for (let k = 0; k < DAY; k++) {
@@ -375,13 +526,15 @@ function draw() {
   $("time").value = t % DAY;
   $("time").setAttribute("aria-valuetext", hhmm(t));
   for (const o of cards) {
-    const later = t >= measured, v = later ? ahead(0, o.i, t) : value(0, o.i, t);
+    const later = t >= measured, v = current(o.i, t);
     o.num.textContent = v ?? "–";
     o.state.textContent = v == null ? "No usable photo" : later ? "expected" : stateOf(v);
     if (later) {
       o.jam.textContent = ahead(3, o.i, t) + "%";
       o.range.textContent = `${ahead(1, o.i, t)} to ${ahead(2, o.i, t)}`;
     }
+    o.here.setAttribute("visibility", v == null ? "hidden" : "visible");
+    o.here.setAttribute("cx", px(t % DAY)); o.here.setAttribute("cy", py(v ?? 0));
     o.fill.style.width = (v ?? 0) + "%";
     o.cursor.setAttribute("x1", px(t % DAY)); o.cursor.setAttribute("x2", px(t % DAY));
     for (const [k, dot] of o.points) dot.setAttribute("opacity", k <= t % DAY ? 1 : .3);
@@ -389,15 +542,20 @@ function draw() {
     // On 31 May 2026 some forecasts already exist, but the model was fitted on that day.
     o.list.hidden = later || iso(t).slice(0, 10) < meta.forecast_from;
   }
+  for (const dir of ["to_my", "to_sg"]) {
+    const v = mean(dir, t);
+    $("mean_" + dir).textContent = v == null ? "" : `${v} on average over the ${dir === "to_my" ? "four" : "two"} roads that queue`;
+  }
   for (const id in cams) {
-    if (t >= measured) break;
     const c = cams[id];
-    c.g.setAttribute("transform", transform(id, t));
+    c.g.setAttribute("transform", transform(id, lookalike(t)));
     let seen = false;
     for (const z of c.zones) {
-      const v = value(0, z.i, t);
+      const v = current(z.i, t);
+      z.tag.setAttribute("visibility", v == null ? "hidden" : "visible");
+      z.num.textContent = v ?? "";
       seen = seen || v != null;
-      z.e.setAttribute("fill-opacity", v == null ? 0 : (.05 + .5 * v / 100).toFixed(2));
+      z.e.setAttribute("fill-opacity", v == null ? 0 : (.05 + .55 * v / 100).toFixed(2));
       z.title.textContent = `${z.r.name}: ${v == null ? "no score" : v + ", " + stateOf(v).toLowerCase()}`;
     }
     c.scored = seen;
@@ -407,13 +565,15 @@ function draw() {
 // Shows the photos of the current time; resolves when they are in place, failed or late.
 function photos(limit) {
   const step = t, on = $("photos").checked;
-  if (step >= measured) return Promise.resolve();
+  const shown = lookalike(step);
   return Promise.all(Object.values(cams).map(c => new Promise(done => {
-    const url = photoUrl(c.index, step);
+    const url = photoUrl(c.index, shown);
+    c.older.textContent = on && url && step >= measured
+      ? `. Photo from ${format(shown, {day: "numeric", month: "long", year: "numeric"})}, only to show where the roads are.` : "";
     const note = s => { c.msg.textContent = s; done(); };
     if (!on || !url) {
       c.image.removeAttribute("href"); c.url = null;
-      return note(url ? "" : "No photo from this time");
+      return note(url || step >= measured ? "" : "No photo from this time");
     }
     const text = c.scored ? "" : "Not scored: photo unclear or not from this time";
     if (c.url === url) return note(text);
@@ -425,7 +585,9 @@ function photos(limit) {
   })));
 }
 function preload(step) {
-  if (!$("photos").checked || step >= measured || !monthOf(step).data) return;
+  if (!$("photos").checked || !inside(step)) return;
+  step = lookalike(step);
+  if (!monthOf(step).data) return;
   for (const c of Object.values(cams)) { const u = photoUrl(c.index, step); if (u) new Image().src = u; }
 }
 let asked = 0;
@@ -447,7 +609,12 @@ function fail(e) {
   $("error").textContent = "The data could not be loaded. Check your connection and reload the page. (" + e.message + ")";
   $("error").hidden = false;
 }
-function stop() { playing = false; clearTimeout(timer); $("play").textContent = "Play"; }
+function face(name) {
+  $("play").replaceChildren(svg("path", {d: ICON[name]}, svg("svg", {viewBox: "0 0 24 24", "aria-hidden": "true"})).parentNode);
+  $("play").setAttribute("aria-label", name);
+  $("play").title = name;
+}
+function stop() { playing = false; clearTimeout(timer); face("Play"); }
 async function run() {
   if (!playing) return;
   if (t >= steps - 1) return stop();
@@ -472,11 +639,12 @@ async function main() {
   $("date").min = meta.start;
   $("date").max = iso(steps - 1).slice(0, 10);
   $("controls").hidden = $("view").hidden = false;
+  face("Play");
   $("last").textContent = format(measured - 1, {day: "numeric", month: "long", year: "numeric"});
   const now = () => Math.floor((Date.now() + 8 * 36e5 - start) / 18e5);  // Singapore is UTC+8
   $("today").hidden = !inside(now());
   $("today").onclick = () => go(now());
-  $("play").onclick = () => { if (playing) return stop(); playing = true; $("play").textContent = "Pause"; run(); };
+  $("play").onclick = () => { if (playing) return stop(); playing = true; face("Pause"); run(); };
   $("prev").onclick = () => go(t - DAY);
   $("next").onclick = () => go(t + DAY);
   $("date").onchange = () => { const s = parse($("date").value); if (s != null) go(s + t % DAY); };

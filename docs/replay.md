@@ -20,3 +20,7 @@ python -m http.server 8765              # then open http://localhost:8765/docs/
 - Forecasts are shown only for the test period. The models learned from the time
   before it.
 - Missing and unclear photos have no score; they are not shown as 0.
+- The two strips show the average over the roads that queue, four to Malaysia and
+  two to Singapore, only for times when all of them have a score.
+- Days after the data show a greyed photo from the last week of the data, at the
+  same weekday and time, only to show where the roads are.
