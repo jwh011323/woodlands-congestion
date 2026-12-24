@@ -166,9 +166,16 @@ python src/detect.py --model models/round2_s.pt --out data/interim/detections_ro
 
 Known limits:
 
-- When motorcycles pack the 2702 flyover at night, most are missed (18 boxes on
-  2025-12-03 20:30 for well over 100 motorcycles). Counts for
-  `flyover_to_my` are not usable in those conditions.
+- Packed motorcycles are mostly missed, by day and by night: 0 to 2 boxes in
+  photos with more than a hundred. This affects the motorcycle lane of the 2702
+  flyover (evenings) and the one on the causeway towards Singapore (mornings).
+  Do not use `n_motorcycle` or `n_total` of `flyover_to_my` and
+  `causeway_to_sg` as a measure of congestion at those times.
+- For the flyover, `src/flyover_coverage.py` measures the share of the
+  motorcycle lane that is covered instead. Compared with coverage estimated by
+  eye before seeing the score, on 24 photos not used for tuning: correlation
+  0.99, mean error 4 percentage points. The estimates were made by an AI
+  assistant, not by a person. The causeway lane has no such measure yet.
 - The test images cover neither the flyover nor the lanes later added at the
   edges of the 2702 roads, and all come from one week.
 - On the test images the total count is 14% too high by day and 2% too high at
