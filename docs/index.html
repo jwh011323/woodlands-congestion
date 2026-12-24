@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodlands Checkpoint replay</title>
+<meta name="description" content="Replay how full the roads at Singapore's Woodlands Checkpoint were, half hour by half hour, with day-ahead forecasts.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 0h6l3 16H2z' fill='%23444'/%3E%3Cpath d='M7.3 1h1.4v3H7.3zm0 5h1.4v4H7.3zm0 6h1.4v4H7.3z' fill='%23f47230'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --border: rgba(11,11,11,.10); --score: #f47230; --forecast: #257de0; --usual: #8c8c8c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --border: rgba(255,255,255,.10); --score: #e76624; --forecast: #338ced; --usual: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 16px; margin: 28px 0 10px; }
+p { margin: 0 0 10px; max-width: 72ch; }
+a { color: inherit; text-underline-offset: 2px; }
+.soft { color: var(--ink2); }
+button, select, input { font: inherit; color: inherit; }
+button, select, input[type=date] { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 0 12px; height: 40px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink2); }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--forecast); outline-offset: 2px; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 12px 0; margin-top: 12px; border-bottom: 1px solid var(--grid); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#play { background: var(--ink); color: var(--page); border-color: var(--ink); min-width: 84px; }
+.now { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+#clock { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 72px; }
+#time { flex: 1; accent-color: var(--ink); height: 28px; min-width: 0; margin: 0; }
+.check { display: inline-flex; gap: 6px; align-items: center; height: 40px; cursor: pointer; }
+#day { font-weight: 600; }
+
+.cams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+figure { margin: 0; }
+.cam { position: relative; background: #2b2b2b; border-radius: 6px; overflow: hidden; }
+.cam svg { display: block; width: 100%; height: auto; }
+.cam polygon { fill: #f47230; stroke: #fff; stroke-opacity: .55; vector-effect: non-scaling-stroke; stroke-width: 1; }
+.cam .msg { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.72); color: #fff; font-size: 13px; padding: 3px 8px; border-radius: 4px; }
+.cam .msg:empty { display: none; }
+figcaption { font-size: 13px; color: var(--ink2); padding-top: 6px; }
+
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px 10px; min-width: 0; }
+.card h3 { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; }
+.val { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 6px; min-height: 36px; }
+.num { font-size: 26px; font-weight: 600; line-height: 36px; }
+.meter { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--score); border-radius: 3px; }
+.card svg { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; touch-action: pan-y; cursor: pointer; }
+.card text { fill: var(--ink2); font-size: 11px; }
+.next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0 0; font-size: 12px; color: var(--ink2); }
+.next div { display: flex; flex-direction: column; }
+.next dd { margin: 0; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink2); margin: 20px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 22px; height: 10px; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+#tip b { display: block; }
+.notes { border-top: 1px solid var(--grid); margin-top: 32px; padding-top: 4px; }
+.notes p, .notes li { font-size: 14px; }
+ul { margin: 0 0 10px; padding-left: 20px; max-width: 72ch; }
+#error { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 14px; margin-top: 16px; }
+@media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) {
+  main { padding: 20px 14px 40px; }
+  .cams, .cards { grid-template-columns: 1fr; }
+  .bar { position: static; }
+  #sample { width: 100%; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Woodlands Checkpoint replay</h1>
+  <p>How full were the roads between Singapore and Johor? Pick a day from 2025 or 2026 and play it back,
+    half hour by half hour. Scores are measured from public traffic-camera photos:
+    0 is an empty road, 100 is queued on every lane.</p>
+
+  <div class="bar" id="controls" hidden>
+    <div class="row">
+      <button id="play" type="button">Play</button>
+      <button id="prev" type="button" aria-label="Previous day">&larr;</button>
+      <input id="date" type="date" aria-label="Date">
+      <button id="next" type="button" aria-label="Next day">&rarr;</button>
+      <select id="sample" aria-label="Go to an example">
+        <option value="">Go to an example</option>
+        <option value="2026-08-07T16:00">Friday before the National Day weekend</option>
+        <option value="2026-08-09T08:00">Sunday of the National Day weekend</option>
+        <option value="2026-08-10T08:00">Monday of the National Day weekend</option>
+        <option value="2026-09-23T05:30">An ordinary Wednesday morning</option>
+        <option value="2026-09-24T16:00">An ordinary Thursday evening</option>
+        <option value="2025-04-18T03:00">Good Friday 2025, before dawn</option>
+      </select>
+      <label class="check"><input id="photos" type="checkbox" checked> Photos</label>
+      <label class="check"><input id="fast" type="checkbox"> Fast</label>
+    </div>
+    <div class="now">
+      <span id="clock"></span>
+      <input id="time" type="range" min="0" max="47" step="1" aria-label="Time of day">
+    </div>
+    <div><span id="day"></span> <span id="holiday" class="soft"></span></div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+
+  <div id="view" hidden>
+    <div class="cams" id="cams"></div>
+    <div class="legend">
+      <span><svg><circle cx="11" cy="5" r="3" fill="var(--score)"/></svg>Score from the photo</span>
+      <span><svg><path d="M0 5H22" stroke="var(--forecast)" stroke-width="2"/></svg>Forecast made a day before (LightGBM)</span>
+      <span><svg><path d="M0 5H22" stroke="var(--usual)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>Usual for this weekday and time</span>
+    </div>
+    <p id="noforecast" class="soft" style="margin-top:8px" hidden>Forecasts start on 1 June 2026. The forecasting model learned from the days before that, so showing its guesses for them would flatter it.</p>
+    <h2>To Malaysia</h2>
+    <div class="cards" id="to_my"></div>
+    <h2>To Singapore</h2>
+    <div class="cards" id="to_sg"></div>
+  </div>
+
+  <div class="notes">
+    <h2>How to read this</h2>
+    <ul>
+      <li>This is a replay of the past, not live traffic. All times are Singapore time.</li>
+      <li>A detection model counts vehicles, or measures how much of a lane is covered, in each photo. Compared with
+        an AI assistant's estimates by eye, the score is off by 5 to 13 points on average, depending on the road.</li>
+      <li>Clear is below 20, light below 45, busy below 70 and jammed from 70. At 100 the road in view is full; the
+        queue may go on beyond it.</li>
+      <li>The Causeway lane between the two directions has no score: buses and lorries use it both ways.</li>
+      <li>Forecasts for June to December 2026 were made with what was known at the time. On average they are off
+        by 12 points at 30 minutes, 15 at 2 hours and 16 a day ahead on the six roads that queue.</li>
+    </ul>
+    <p>Method, tests and code: <a href="https://github.com/jwh011323/woodlands-congestion">github.com/jwh011323/woodlands-congestion</a></p>
+    <p>Contains information from Traffic Images accessed in December 2026 from
+      <a href="https://data.gov.sg">data.gov.sg</a>, made available under the terms of the
+      <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence version 1.0</a>.
+      Photos load directly from data.gov.sg. This page is a personal project and is not connected with any government agency.</p>
+  </div>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const DAY = 48, NONE = 255;
+const HORIZONS = [["30 min", 1], ["2 hours", 4], ["1 day", 48]];
+const VIEW = {"2701": [551, 230, 1369, 770], "2702": [230, 150, 1653, 930]};
+const CAPTION = {"2701": "Camera 2701: the Causeway", "2702": "Camera 2702: roads at the checkpoint"};
+const STATES = [[20, "Clear"], [45, "Light"], [70, "Busy"], [101, "Jammed"]];
+const W = 260, H = 92, TOP = 6, BASE = 74;  // chart box in its own units
+
+let meta, start, steps, t = 0, timer = null, playing = false, drawn = 0;
+const months = new Map(), cams = {}, cards = [];
+
+// Times are counted in half hours from the start, in Singapore time. UTC is used
+// only as a calendar, so the reader's own time zone never comes in.
+const at = step => new Date(start + step * 18e5);
+const iso = step => at(step).toISOString();
+const hhmm = step => iso(step).slice(11, 16);
+const format = (step, o) => at(step).toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
+const stateOf = v => STATES.find(s => v < s[0])[1];
+
+function monthOf(step) {
+  const key = iso(step).slice(0, 7);
+  if (!months.has(key)) {
+    const first = (Date.parse(key + "-01T00:00Z") - start) / 18e5;
+    const m = {first, data: null};
+    m.ready = fetch(`data/${key}.bin`).then(r => {
+      if (!r.ok) throw new Error(`data/${key}.bin: ${r.status}`);
+      return r.arrayBuffer();
+    }).then(b => { m.data = new Uint8Array(b); m.n = m.data.length / (meta.roads.length * 5 + 34); });
+    m.ready.catch(() => months.delete(key));
+    months.set(key, m);
+  }
+  return months.get(key);
+}
+const inside = step => step >= 0 && step < steps;
+async function need(step) {
+  await Promise.all([step, step + DAY].filter(inside).map(s => monthOf(s).ready));
+}
+// table 0: score, 1: usual, 2 to 4: forecasts by horizon
+function value(table, road, step) {
+  if (!inside(step)) return null;
+  const m = monthOf(step);
+  if (!m.data) return null;
+  const v = m.data[(table * meta.roads.length + road) * m.n + step - m.first];
+  return v === NONE ? null : v;
+}
+function photoUrl(cam, step) {
+  const m = monthOf(step), i = step - m.first, base = meta.roads.length * 5 * m.n;
+  const folder = m.data[base + cam * m.n + i];
+  if (!folder) return null;
+  const o = base + 2 * m.n + (cam * m.n + i) * 16;
+  const h = Array.from(m.data.subarray(o, o + 16), b => b.toString(16).padStart(2, "0")).join("");
+  const id = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+  const k = folder + 10, y = 2024 + Math.floor(k / 12), mo = String(k % 12 + 1).padStart(2, "0");
+  return `https://images.data.gov.sg/api/traffic-images/${y}/${mo}/${id}.jpg`;
+}
+// The cameras turned slowly over the two years; the zones follow, as in src/zones.py.
+function transform(cam, step) {
+  const g = meta.offsets[cam];
+  let k = g.findIndex(r => r[0] > step);
+  if (k === 0) k = 1;
+  if (k < 0) k = g.length - 1;
+  const p = g[k - 1], q = g[k], w = Math.min(1, Math.max(0, (step - p[0]) / (q[0] - p[0])));
+  const [a, b, tx, ty] = [1, 2, 3, 4].map(i => p[i] + w * (q[i] - p[i]));
+  return `matrix(${a} ${b} ${-b} ${a} ${tx} ${ty})`;
+}
+
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.append(e);
+  return e;
+}
+function html(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  if (parent) parent.append(e);
+  return e;
+}
+const px = i => 22 + i / DAY * (W - 24), py = v => BASE - v / 100 * (BASE - TOP);
+
+function build() {
+  meta.cameras.slice().reverse().forEach(id => {
+    const fig = html("figure", "", $("cams")), box = html("div", "cam", fig);
+    const s = svg("svg", {viewBox: VIEW[id].join(" "), role: "img", "aria-label": CAPTION[id]}, box);
+    const image = svg("image", {width: 1920, height: 1080}, s), g = svg("g", {}, s);
+    const zones = meta.roads.map((r, i) => r.camera === id && {i, r}).filter(Boolean).map(({i, r}) => {
+      const e = svg("polygon", {points: r.poly.map(p => p.join()).join(" ")}, g);
+      return {i, r, e, title: svg("title", {}, e)};
+    });
+    cams[id] = {image, g, zones, msg: html("div", "msg", box), index: meta.cameras.indexOf(id), url: null};
+    html("figcaption", "", fig, CAPTION[id] + ". The stronger the orange, the fuller the road.");
+  });
+  meta.roads.forEach((r, i) => {
+    const c = html("section", "card", $(r.dir)), o = {i, r};
+    html("h3", "", c, r.name);
+    const v = html("div", "val", c);
+    o.num = html("span", "num", v); o.state = html("span", "soft", v);
+    o.fill = html("i", "", html("div", "meter", c));
+    const s = o.svg = svg("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, c);
+    for (const y of [0, 50, 100]) {
+      svg("line", {x1: 22, x2: W - 2, y1: py(y), y2: py(y), stroke: "var(--grid)"}, s);
+      svg("text", {x: 18, y: py(y) + 4, "text-anchor": "end"}, s).textContent = y;
+    }
+    for (const h of [0, 6, 12, 18, 24]) svg("text", {x: px(h * 2), y: 90, "text-anchor": h ? h < 24 ? "middle" : "end" : "start"}, s).textContent = String(h).padStart(2, "0");
+    o.usual = svg("path", {fill: "none", stroke: "var(--usual)", "stroke-width": 1.5, "stroke-dasharray": "3 3"}, s);
+    o.ahead = svg("path", {fill: "none", stroke: "var(--forecast)", "stroke-width": 2, "stroke-linejoin": "round"}, s);
+    o.dots = svg("g", {fill: "var(--score)"}, s);
+    o.cursor = svg("line", {y1: TOP - 4, y2: BASE, stroke: "var(--ink)", "stroke-width": 1}, s);
+    const pick = e => {
+      const b = s.getBoundingClientRect(), k = Math.round(((e.clientX - b.left) / b.width * W - 22) / (W - 24) * DAY);
+      return Math.min(DAY - 1, Math.max(0, k));
+    };
+    s.addEventListener("click", e => go(t - t % DAY + pick(e)));
+    s.addEventListener("pointermove", e => { if (e.pointerType === "mouse") tip(o, t - t % DAY + pick(e), e); });
+    s.addEventListener("pointerleave", () => { $("tip").hidden = true; });
+    const dl = o.list = html("dl", "next", c);
+    o.next = HORIZONS.map(([name]) => { const d = html("div", "", dl); html("dt", "", d, "In " + name); return html("dd", "", d); });
+    cards.push(o);
+  });
+}
+function tip(o, step, e) {
+  const box = $("tip"), show = v => v == null ? "none" : v;
+  box.replaceChildren();
+  html("b", "", box, `${hhmm(step)} ${o.r.name}`);
+  html("div", "", box, "Score: " + (value(0, o.i, step) ?? "no usable photo"));
+  if (value(4, o.i, step) != null) html("div", "", box, "Forecast a day before: " + show(value(4, o.i, step)));
+  html("div", "", box, "Usual: " + show(value(1, o.i, step)));
+  box.hidden = false;
+  box.style.left = Math.min(e.clientX + 14, innerWidth - box.offsetWidth - 8) + "px";
+  box.style.top = Math.max(8, e.clientY - box.offsetHeight - 12) + "px";
+}
+function line(table, road, first) {
+  let d = "", pen = false;
+  for (let k = 0; k < DAY; k++) {
+    const v = value(table, road, first + k);
+    d += v == null ? "" : `${pen ? "L" : "M"}${px(k).toFixed(1)} ${py(v).toFixed(1)}`;
+    pen = v != null;
+  }
+  return d;
+}
+function drawDay() {
+  const first = t - t % DAY, date = iso(t).slice(0, 10);
+  $("date").value = date;
+  $("day").textContent = format(t, {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+  $("holiday").textContent = meta.holidays[date] || "";
+  $("prev").disabled = first === 0;
+  $("next").disabled = first + DAY >= steps;
+  $("noforecast").hidden = date >= meta.forecast_from;
+  for (const o of cards) {
+    o.usual.setAttribute("d", line(1, o.i, first));
+    o.ahead.setAttribute("d", line(4, o.i, first));
+    o.dots.replaceChildren();
+    o.points = [];
+    for (let k = 0; k < DAY; k++) {
+      const v = value(0, o.i, first + k);
+      if (v != null) o.points.push([k, svg("circle", {cx: px(k), cy: py(v), r: 2}, o.dots)]);
+    }
+    o.svg.setAttribute("aria-label", `${o.r.name}: scores through ${date}`);
+  }
+}
+function draw() {
+  $("clock").textContent = hhmm(t);
+  $("time").value = t % DAY;
+  $("time").setAttribute("aria-valuetext", hhmm(t));
+  for (const o of cards) {
+    const v = value(0, o.i, t);
+    o.num.textContent = v ?? "–";
+    o.state.textContent = v == null ? "No usable photo" : stateOf(v);
+    o.fill.style.width = (v ?? 0) + "%";
+    o.cursor.setAttribute("x1", px(t % DAY)); o.cursor.setAttribute("x2", px(t % DAY));
+    for (const [k, dot] of o.points) dot.setAttribute("opacity", k <= t % DAY ? 1 : .3);
+    HORIZONS.forEach(([, h], j) => { o.next[j].textContent = value(2 + j, o.i, t + h) ?? "–"; });
+    // On 31 May 2026 some forecasts already exist, but the model was fitted on that day.
+    o.list.style.display = iso(t).slice(0, 10) < meta.forecast_from ? "none" : "";
+  }
+  for (const id in cams) {
+    const c = cams[id];
+    c.g.setAttribute("transform", transform(id, t));
+    let seen = false;
+    for (const z of c.zones) {
+      const v = value(0, z.i, t);
+      seen = seen || v != null;
+      z.e.setAttribute("fill-opacity", v == null ? 0 : (.05 + .5 * v / 100).toFixed(2));
+      z.title.textContent = `${z.r.name}: ${v == null ? "no score" : v + ", " + stateOf(v).toLowerCase()}`;
+    }
+    c.scored = seen;
+  }
+  drawn++;
+}
+// Shows the photos of the current time; resolves when they are in place, failed or late.
+function photos(limit) {
+  const step = t, on = $("photos").checked;
+  return Promise.all(Object.values(cams).map(c => new Promise(done => {
+    const url = photoUrl(c.index, step);
+    const note = s => { c.msg.textContent = s; done(); };
+    if (!on || !url) {
+      c.image.removeAttribute("href"); c.url = null;
+      return note(url ? "" : "No photo from this time");
+    }
+    const text = c.scored ? "" : "Not scored: photo unclear or not from this time";
+    if (c.url === url) return note(text);
+    const pre = new Image();
+    const late = setTimeout(() => { if (t === step && c.url !== url) { c.image.removeAttribute("href"); c.url = null; note("Photo is loading"); } done(); }, limit);
+    pre.onload = () => { clearTimeout(late); if (t === step && $("photos").checked) { c.image.setAttribute("href", url); c.url = url; note(text); } done(); };
+    pre.onerror = () => { clearTimeout(late); if (t === step) { c.image.removeAttribute("href"); c.url = null; note("Photo could not be loaded"); } done(); };
+    pre.src = url;
+  })));
+}
+function preload(step) {
+  if (!$("photos").checked || !inside(step) || !monthOf(step).data) return;
+  for (const c of Object.values(cams)) { const u = photoUrl(c.index, step); if (u) new Image().src = u; }
+}
+let asked = 0;
+async function go(step, limit = 1500) {
+  step = Math.min(steps - 1, Math.max(0, step));
+  const ticket = ++asked;
+  try { await need(step); } catch (e) { return fail(e); }
+  if (ticket !== asked) return;
+  $("error").hidden = true;
+  const other = drawn === 0 || Math.floor(step / DAY) !== Math.floor(t / DAY);
+  t = step;
+  if (other) drawDay();
+  draw();
+  history.replaceState(null, "", "#" + iso(t).slice(0, 16));
+  await photos(limit);
+}
+function fail(e) {
+  stop();
+  $("error").textContent = "The data could not be loaded. Check your connection and reload the page. (" + e.message + ")";
+  $("error").hidden = false;
+}
+function stop() { playing = false; clearTimeout(timer); $("play").textContent = "Play"; }
+async function run() {
+  if (!playing) return;
+  if (t >= steps - 1) return stop();
+  const began = performance.now(), fast = $("fast").checked;
+  preload(t + 2);
+  await go(t + 1, fast ? 600 : 2500);
+  if (playing) timer = setTimeout(run, Math.max(0, (fast ? 250 : 1000) - (performance.now() - began)));
+}
+function parse(text) {
+  const m = /^(\d{4}-\d\d-\d\d)(?:T(\d\d):([03])0)?$/.exec(text);
+  const s = m ? (Date.parse(`${m[1]}T${m[2] || "00"}:${m[3] || "0"}0Z`) - start) / 18e5 : NaN;
+  return Number.isInteger(s) && inside(s) ? s : null;
+}
+async function main() {
+  const r = await fetch("data/meta.json");
+  if (!r.ok) throw new Error("data/meta.json: " + r.status);
+  meta = await r.json();
+  start = Date.parse(meta.start + "T00:00Z");
+  steps = meta.days * DAY;
+  build();
+  $("date").min = meta.start;
+  $("date").max = iso(steps - 1).slice(0, 10);
+  $("controls").hidden = $("view").hidden = false;
+  $("play").onclick = () => { if (playing) return stop(); playing = true; $("play").textContent = "Pause"; run(); };
+  $("prev").onclick = () => go(t - DAY);
+  $("next").onclick = () => go(t + DAY);
+  $("date").onchange = () => { const s = parse($("date").value); if (s != null) go(s + t % DAY); };
+  $("time").oninput = () => go(t - t % DAY + Number($("time").value));
+  $("sample").onchange = () => { const s = parse($("sample").value); $("sample").value = ""; if (s != null) go(s); };
+  $("photos").onchange = () => photos(2500);
+  addEventListener("hashchange", () => { const s = parse(location.hash.slice(1)); if (s != null && s !== t) go(s); });
+  await go(parse(location.hash.slice(1)) ?? parse("2026-08-07T16:00"));
+}
+main().catch(fail);
+</script>
+</body>
+</html>

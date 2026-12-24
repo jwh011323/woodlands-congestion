@@ -88,7 +88,7 @@ def week(d: pd.DataFrame):
 
 def main():
     d = pd.read_csv("data/processed/forecast_test.csv", parse_dates=["query_time"])
-    d = d[d["zone"].isin(QUEUES)]
+    d = d[d["zone"].isin(QUEUES)].dropna(subset=["score"])
     OUT.mkdir(parents=True, exist_ok=True)
     errors(d)
     week(d)

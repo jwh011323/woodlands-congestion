@@ -26,7 +26,7 @@ fitted again on everything before that, once.
   2026-06-01 to 2026-12-19   test
 
 Input:  data/processed/congestion.csv, config/*_holidays.csv
-Output: data/processed/forecast_<period>.csv   score and forecasts (absolute-error fit)
+Output: data/processed/forecast_<period>.csv   score (empty without a usable photo) and forecasts (absolute-error fit)
         data/processed/forecast_error_<period>.csv   errors per measure, horizon and road
 
 Usage:
@@ -193,12 +193,12 @@ def main():
 
     with ProcessPoolExecutor(3) as pool:
         out = pd.concat(pool.map(forecast_road, ROADS, [y] * len(ROADS), [start] * len(ROADS)))
-    out = out.dropna(subset=["score"])  # judged only where the road was really seen
-    if out.isna().any().any():
-        raise SystemExit(f"missing forecasts:\n{out.isna().sum()}")
+    if out[METHODS].isna().any().any():
+        raise SystemExit(f"missing forecasts:\n{out[METHODS].isna().sum()}")
 
     path = f"data/processed/forecast_{args.period}.csv"
     out[out["measure"] == "mae"].drop(columns="measure").round(2).to_csv(path, index=False)
+    out = out.dropna(subset=["score"])  # judged only where the road was really seen
     for c, values in (("measure", ["mae", "rmse"]), ("horizon", HORIZONS), ("zone", ROADS)):
         out[c] = pd.Categorical(out[c], values)
     error = out[METHODS].sub(out["score"], axis=0)
