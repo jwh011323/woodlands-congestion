@@ -1,0 +1,19 @@
+horizon,zone,last value,last week,usual,linear,LightGBM
+2 h,causeway_fenced_to_sg,28.26,25.83,21.45,21.12,20.01
+2 h,causeway_road_to_my,29.12,25.75,20.32,19.55,18.38
+2 h,causeway_to_my,12.63,12.19,9.47,9.22,8.59
+2 h,causeway_to_sg,29.98,26.55,21.82,20.77,19.81
+2 h,flyover_motorcycles_to_my,17.45,11.81,8.74,8.61,8.39
+2 h,flyover_to_my,24.74,20.69,15.68,15.28,14.61
+24 h,causeway_fenced_to_sg,27.16,25.83,21.45,21.42,21.06
+24 h,causeway_road_to_my,29.56,25.75,20.32,19.84,19.17
+24 h,causeway_to_my,12.25,12.19,9.47,9.24,9.0
+24 h,causeway_to_sg,28.25,26.55,21.82,21.22,20.66
+24 h,flyover_motorcycles_to_my,14.2,11.81,8.74,8.61,8.36
+24 h,flyover_to_my,22.76,20.69,15.68,15.42,14.87
+30 min,causeway_fenced_to_sg,17.38,25.83,21.45,16.7,15.58
+30 min,causeway_road_to_my,16.25,25.75,20.32,15.52,14.16
+30 min,causeway_to_my,8.88,12.19,9.47,8.33,7.22
+30 min,causeway_to_sg,18.37,26.55,21.82,16.97,15.96
+30 min,flyover_motorcycles_to_my,9.65,11.81,8.74,8.14,7.32
+30 min,flyover_to_my,16.64,20.69,15.68,14.36,13.42

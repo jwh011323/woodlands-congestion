@@ -2,3 +2,4 @@ requests>=2.31
 ultralytics>=8.4
 pandas>=2.0
 matplotlib>=3.9
+lightgbm>=4.5
